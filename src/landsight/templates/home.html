@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_ui.html" import logo %}
+{% block title %}New search · landsight{% endblock %}
+{% block body %}
+<main class="wrap">
+  <section class="composer">
+    <h1>Find the jobs worth your evening.</h1>
+    <p>One search across Google Jobs, Indeed and Glassdoor, graded against your CV.</p>
+    <form class="sbox" method="post" action="/search" id="sbox">
+      <label><span>Role</span><input name="q" placeholder="Backend engineer" required autofocus autocomplete="off"></label>
+      <div class="where"><span>Where</span>
+        <div class="tokens" id="wtoks"><input id="wIn" list="wList" placeholder="Country, city or region" autocomplete="off" aria-label="Add a place"></div>
+        <datalist id="wList">{% for g in groups %}<option value="{{ g }}">{{ groups[g]|length }} countries</option>{% endfor %}{% for c in countries %}<option value="{{ c }}"></option>{% endfor %}</datalist>
+        <input type="hidden" name="where" id="whereVal">
+      </div>
+      <label><span>Work</span><select name="remote" id="remote"><option value="">All jobs</option><option value="1">Remote only</option></select></label>
+      <label><span>Depth</span><select name="depth" id="depth"><option value="all">Every page</option><option value="quick">First pages</option></select></label>
+      <button class="go" {{ 'disabled' if not has_key }}>Search</button>
+    </form>
+    <p class="groups">{% for g in groups %}<button type="button" class="pill" data-g="{{ g }}">{{ g }}</button>{% endfor %}</p>
+    <p class="srcs" id="cost"></p>
+  </section>
+
+  {% set model_ok = model_ready[0] %}
+  {% if not (has_key and profile.cv_text and model_ok) %}
+  <div class="steps3">
+    <a href="/setup" class="{{ 'ok' if has_key }}"><b>Your SerpApi key</b><span>{{ 'Saved.' if has_key else 'The free plan gives 250 searches a month.' }}</span></a>
+    <a href="/profile" class="{{ 'ok' if profile.cv_text }}"><b>Your CV and flags</b><span>{{ (profile.cv_name or 'Your CV') ~ ' and ' ~ profile.wishes|length ~ ' flags.' if profile.cv_text else 'So each listing is graded against you.' }}</span></a>
+    <a href="/setup" class="{{ 'ok' if model_ok }}"><b>A model to grade with</b><span>{{ model_label ~ '.' if model_ok else model_ready[1] }}</span></a>
+  </div>
+  {% endif %}
+
+  {% if searches %}
+  <section class="recent">
+    <h2>Your searches</h2>
+    <div class="rgrid">
+      {% for s in searches %}
+      <a class="rc" href="/s/{{ s.id }}{{ '/run' if s.state != 'done' }}">
+        <b>{{ s.q[:1]|upper ~ s.q[1:] }}</b>
+        <div class="w">{{ s.location or 'Anywhere' }} · {{ s.created|int|datefmt }}</div>
+        {% if s.strip %}<div class="rstrip" aria-label="{{ s.jobs }} matches by score">
+          <div class="dots">{% for d in s.strip.dots %}<i class="{{ 'up' if d.up }}" style="left:{{ d.x }}%;bottom:{{ (d.n - 1) * 5 }}px"></i>{% endfor %}<b style="left:{{ s.strip.cut }}%"></b></div>
+          <div class="ax"><span>{{ s.strip.lo }}</span><span>{{ s.strip.up }} at {{ s.line }} or more</span><span>{{ s.strip.hi }}</span></div>
+        </div>{% endif %}
+        <div class="logos">{% for l in s.logos %}{{ logo(l.company, l.logo) }}{% endfor %}</div>
+        <div class="row3">
+          <span>{% if s.state == 'done' %}{{ s.jobs }} listed now{% if s.best is not none %} · best {{ s.best }}{% endif %}{% elif s.state == 'error' %}<span class="bad">failed</span>{% else %}running…{% endif %}</span>
+          <span class="muted">{{ s.calls or 0 }} searches</span>
+        </div>
+      </a>
+      {% endfor %}
+      <button class="rc new" onclick="document.querySelector('.sbox input').focus(); scrollTo({top: 0, behavior: 'smooth'})">+ New search</button>
+    </div>
+  </section>
+  {% endif %}
+</main>
+<script>
+const GROUPS = {{ groups|tojson }}, COUNTRIES = {{ countries|tojson }};
+const $ = id => document.getElementById(id);
+let W = [];
+const countryOf = t => COUNTRIES[t] ? t : Object.keys(COUNTRIES).find(c => c.toLowerCase() === t.split(",").pop().trim().toLowerCase());
+const expand = () => [...new Set(W.flatMap(t => GROUPS[t] || [t]))];
+function draw() {
+  $("wtoks").querySelectorAll(".tok").forEach(t => t.remove());
+  $("wIn").insertAdjacentHTML("beforebegin", W.map((t, i) => `<span class="tok">${t.replace(/</g, "&lt;")}${GROUPS[t] ? ` <small>${GROUPS[t].length}</small>` : ""}<button type="button" data-w="${i}" aria-label="Remove">×</button></span>`).join(""));
+  $("wIn").placeholder = W.length ? "+ add" : "Country, city or region";
+  document.querySelectorAll("[data-g]").forEach(b => b.classList.toggle("on", W.includes(b.dataset.g)));
+  const ps = expand(), every = $("depth").value === "all";
+  const g = ps.filter(p => (COUNTRIES[countryOf(p)] || {google: true}).google).length, i = ps.filter(p => countryOf(p) === "United States" || !countryOf(p)).length;
+  const n = ps.length || 1, gn = ps.length ? g : 1, inn = ps.length ? i : 1;
+  const cost = (every ? 10 : 2) * gn + (every ? 8 : 2) * n + inn, quick = 2 * gn + 2 * n + inn;
+  $("cost").innerHTML = ps.length
+    ? `<span>${ps.length} place${ps.length > 1 ? "s" : ""}: Google Jobs in ${g}, Glassdoor in ${ps.length}, Indeed in ${i} (US only)</span><span>up to about ${cost} searches${every && n > 2 ? ` (First pages: about ${quick})` : ""}${$("remote").value ? ", remote jobs only" : ""}</span>`
+    : `<span><b>Google Jobs</b> · <b>Indeed</b> (US only) · <b>Glassdoor</b></span><span>No place: the United States, up to about ${cost} searches</span>`;
+}
+function add(t) { t = (t || "").trim(); if (t && !W.includes(t)) W.push(t); $("wIn").value = ""; draw(); }
+$("wIn").addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === ";") && $("wIn").value.trim()) { e.preventDefault(); add($("wIn").value); }
+  if (e.key === "Backspace" && !$("wIn").value && W.length) { W.pop(); draw(); }
+});
+$("wIn").addEventListener("input", e => { if (GROUPS[e.target.value] || COUNTRIES[e.target.value]) add(e.target.value); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.w) { W.splice(+b.dataset.w, 1); draw(); }
+  if (b.dataset.g) { W.includes(b.dataset.g) ? W.splice(W.indexOf(b.dataset.g), 1) : W.push(b.dataset.g); draw(); }
+});
+$("wtoks").addEventListener("click", e => { if (e.target === $("wtoks")) $("wIn").focus(); });
+$("depth").addEventListener("change", draw); $("remote").addEventListener("change", draw);
+$("sbox").addEventListener("submit", () => { add($("wIn").value); $("whereVal").value = W.join("; "); });
+draw();
+</script>
+{% endblock %}

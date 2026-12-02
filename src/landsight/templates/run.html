@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Searching · landsight{% endblock %}
+{% block body %}
+<main class="wrap run-wrap">
+  <div class="hero">
+    <div><h1>{{ s.q[:1]|upper ~ s.q[1:] }}</h1><p>{{ s.location or 'United States' }} · {{ 'every page' if not s.pages else 'first ' ~ s.pages ~ ' pages' }} of each board</p></div>
+    <div class="clock"><b id="elapsed">0:00</b><span id="eta">starting</span></div>
+  </div>
+  <section class="sight runstats" id="stats"></section>
+  <div class="box"><ol class="run" id="steps"></ol></div>
+  <div class="box" id="boardsBox" style="margin-top:14px"><h3>Boards, place by place</h3><p class="sub">Each board is read page by page until it has no more. Indeed covers the US only, and Google Jobs has no listings in some countries; those are skipped without a search.</p><div id="boards"></div></div>
+  <div id="err" style="margin-top:18px"></div>
+</main>
+<script>
+const STAGES = [
+  ["search", "Read the boards", "Google Jobs, Indeed and Glassdoor, every place, page by page."],
+  ["merge", "Merge the same job across boards", "Same company, same title and level, same city or remote."],
+  ["boards", "Check each employer's own board", "Greenhouse, Lever and Ashby. Free, no searches."],
+  ["text", "Find full postings for snippets", "One Google Jobs search each, best matches first."],
+  ["companies", "Look up companies on Glassdoor", "Ratings for companies the boards didn't rate."],
+];
+const GUESS = {search: 25, merge: 1, boards: 8, text: 0.8, companies: 1.5};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const dur = s => { s = Math.max(0, Math.round(s)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`; };
+const clock = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+let last = null, skew = 0;
+
+function searchLeft(p, now) {
+  const bs = Object.values(p.boards), fin = bs.filter(b => b.state !== "reading"), timed = fin.filter(b => b.state !== "skipped");
+  const avg = timed.length ? timed.reduce((a, b) => a + (b.end - b.start), 0) / timed.length : GUESS.search;
+  const left = p.plan.filter(x => !x.skip && !(p.boards[`${x.source}|${x.place}`] || {}).end).length - (bs.some(b => b.state === "reading") ? 1 : 0), cur = bs.find(b => b.state === "reading");
+  return Math.max(0, left * avg + (cur ? Math.max(avg - (now - cur.start), 3) : 0));
+}
+
+function render() {
+  if (!last) return;
+  const s = last, p = s.progress, now = Date.now() / 1000 - skew;
+  if (!p) { document.getElementById("steps").innerHTML = `<li class="on"><span class="mk">→</span><div><b>${esc(s.note || "Working")}</b></div></li>`; return; }
+  const at = STAGES.findIndex(x => x[0] === s.stage), done = s.state === "done", failed = s.state === "error";
+  const end = p.steps.done ? p.steps.done.start : failed ? Math.max(p.t0, ...Object.values(p.boards).map(b => b.t || 0)) : now;
+  document.getElementById("elapsed").textContent = clock(end - p.t0);
+  let total = 0;
+  const rows = STAGES.map(([k, label, what], i) => {
+    const st = p.steps[k], state = done || i < at ? "done" : i === at ? (failed ? "fail" : "on") : "wait";
+    let right = "", left = 0, bar = "";
+    if (state === "done" && st) right = dur((st.end || end) - st.start);
+    if (state === "on") {
+      const spent = now - st.start;
+      if (k === "search") { left = searchLeft(p, now); const fin = Object.values(p.boards).filter(b => b.state !== "reading").length; right = `${fin} of ${p.plan.length} · ${dur(spent)}`; bar = p.plan.length ? fin / p.plan.length : 0; }
+      else if (s.total) { left = s.done ? spent / s.done * (s.total - s.done) : s.total * GUESS[k]; right = `${s.done} of ${s.total} · ${dur(spent)}`; bar = s.done / s.total; }
+      else { left = GUESS[k]; right = dur(spent); }
+    }
+    if (state === "wait") left = k === "text" ? (s.limits.full_text * GUESS.text) : k === "companies" ? (s.limits.companies * GUESS.companies) : GUESS[k];
+    total += state === "done" ? 0 : left;
+    const note = state === "on" && s.note && k !== "search" ? esc(s.note) : what;
+    return `<li class="${state}"><span class="mk">${state === "done" ? "✓" : state === "on" ? "→" : state === "fail" ? "✕" : i + 1}</span><div><b>${label}</b><div class="hint">${note}</div>${state === "on" && bar !== "" ? `<div class="track"><i style="width:${bar * 100}%"></i></div>` : ""}</div><span class="muted">${right}${state === "on" && left > 2 ? `<br>about ${dur(left)} left` : ""}</span></li>`;
+  });
+  document.getElementById("steps").innerHTML = rows.join("");
+  document.getElementById("eta").textContent = done ? "done" : failed ? "stopped" : total > 2 ? `about ${dur(total)} left` : "almost there";
+  const bs = Object.values(p.boards), jobs = bs.reduce((a, b) => a + (b.count || 0), 0), pages = bs.reduce((a, b) => a + (b.pages || 0), 0);
+  document.getElementById("stats").innerHTML = [[p.calls, "searches spent"], [p.cached, "answered from cache"], [pages, "board pages read"], [jobs, "listings found"]]
+    .map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("");
+  const places = [...new Set(p.plan.map(x => x.place))], srcs = [...new Set(p.plan.map(x => x.source))];
+  const cell = (b, plan) => !b ? `<td class="${plan && plan.skip ? "skipped" : "wait"}">${plan && plan.skip ? plan.skip : "waiting"}</td>` : b.state === "reading" ? `<td class="on">page ${b.pages + 1}…<small>${b.count} so far</small></td>`
+    : b.state === "done" ? `<td class="ok">${b.count}<small>${b.pages || 1} page${(b.pages || 1) > 1 ? "s" : ""} · ${dur(b.end - b.start)}</small></td>`
+    : `<td class="${b.state}" title="${esc(b.note)}">${b.state === "skipped" ? esc(plan && plan.skip || "skipped") : "failed"}</td>`;
+  document.getElementById("boards").innerHTML = `<table class="btab"><thead><tr><th></th>${srcs.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${places.map(pl => `<tr><th>${esc(pl)}</th>${srcs.map(src => cell(p.boards[`${src}|${pl}`], p.plan.find(x => x.source === src && x.place === pl))).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+async function tick() {
+  const s = await (await fetch("/api/s/{{ s.id }}")).json();
+  skew = Date.now() / 1000 - s.now; last = s; render();
+  if (s.state === "done") return setTimeout(() => location.href = "/s/{{ s.id }}", 1200);
+  if (s.state === "error") { document.getElementById("err").innerHTML = `<p class="notice bad">${esc(s.error)}</p><a class="btn ghost" href="/">Back</a>`; return; }
+  setTimeout(tick, 1000);
+}
+setInterval(render, 1000);
+tick();
+</script>
+{% endblock %}

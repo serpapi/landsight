@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Profile · landsight{% endblock %}
+{% block body %}
+<main class="wrap">
+  <form method="post" action="/profile" enctype="multipart/form-data" id="pf">
+    <div class="hero">
+      <div><h1>What you're looking for</h1><p>Every match is graded against this. It stays on this machine, except what goes to the model you chose.</p></div>
+      <button class="go big-btn">Save <kbd style="background:none;box-shadow:none;color:inherit;opacity:.7" id="saveKey">⌘S</kbd></button>
+    </div>
+    {% if request_saved %}<p class="notice">Saved. A change to your CV or a flag's wording re-grades matches the next time you grade.</p>{% endif %}
+
+    <div class="two">
+      <section class="box">
+        <h3>Your CV</h3><p class="sub">The grader counts only what this says.</p>
+        <div class="file">
+          <span class="ic">{{ (profile.cv_name.rsplit('.', 1)[-1] if '.' in profile.cv_name else 'txt')[:4] if profile.cv_text else '+' }}</span>
+          <div><b>{{ profile.cv_name or ('Pasted text' if profile.cv_text else 'No CV yet') }}</b><span id="cvstats"></span></div>
+          <div class="acts"><label class="btn ghost" style="cursor:pointer">{{ 'Replace' if profile.cv_text else 'Upload' }}<input type="file" name="cv" accept=".pdf,.md,.txt" hidden id="cvfile"></label></div>
+        </div>
+        <textarea class="input" id="cv_text" name="cv_text" placeholder="Or paste your CV here." style="margin-top:12px" aria-label="CV text">{{ profile.cv_text }}</textarea>
+        <p class="hint">PDF, Markdown or text. If an uploaded PDF reads as garbage here, paste the text instead.</p>
+      </section>
+
+      <div class="stack">
+        <section class="box">
+          <h3>Your flags</h3><p class="sub">In your own words. Each is read from every posting as yes, no or not stated.</p>
+          <div id="wishrows"></div>
+          <p style="margin-top:10px"><button type="button" class="linkish" id="addwish" style="text-decoration:none">+ Add a flag</button></p>
+          <p class="hint">A <b>green flag</b> and a <b>bonus</b> add to a match's score, a <b>red flag</b> takes away, a <b>dealbreaker</b> hides the match. <b>Find out</b> never filters: when a posting doesn't say, it becomes a question for the first call. <b>Off</b> ignores the flag.</p>
+          <input type="hidden" name="wishes" id="wishes">
+        </section>
+
+        <section class="box">
+          <h3>Where you can work</h3><p class="sub">Your dealbreakers in a posting: residence, authorisation, sponsorship, hours, days on site. Leave blank what you don't want checked.</p>
+          <div class="egrid">
+            <label class="field"><span>You live in</span><input class="input" data-e="lives_in" placeholder="e.g. Austin, Texas, US"></label>
+            <label class="field"><span>Authorised to work in</span><input class="input" data-e="authorized" placeholder="e.g. US (citizen); not the EU"></label>
+            <label class="field"><span>Hours you can work</span><input class="input" data-e="hours" placeholder="e.g. US Central, 9 to 6"></label>
+            <label class="field"><span>Most days a week in an office</span><input class="input" data-e="onsite" placeholder="e.g. 3" inputmode="numeric"></label>
+            <label class="field"><span>Languages</span><input class="input" data-e="languages" placeholder="e.g. English, Spanish"></label>
+            <label class="field"><span>Security clearance</span><input class="input" data-e="clearance" placeholder="e.g. none"></label>
+            <label class="field"><span>Visa sponsorship</span><select class="input" data-e="sponsorship"><option value="">Not saying</option><option value="no">I don't need it</option><option value="yes">I need it</option></select></label>
+            <label class="field"><span>Contract work</span><select class="input" data-e="contract"><option value="">Not saying</option><option value="yes">Fine</option><option value="no">Not for me</option></select></label>
+          </div>
+          <input type="hidden" name="eligibility" id="eligibility">
+        </section>
+
+        <section class="box">
+          <h3>Where and for how much</h3><p class="sub">Hard limits you can switch to "must" when you tune your matches.</p>
+          <div class="field"><label for="placeInput">Places</label>
+            <div class="tokens" id="places"><input id="placeInput" placeholder="+ add a city, then Enter" autocomplete="off"></div>
+            <input type="hidden" name="places" id="placesValue">
+            <label class="switch"><input type="checkbox" name="remote_ok" value="1" {{ 'checked' if profile.remote_ok }}> Remote is fine</label>
+          </div>
+          <div class="field" style="margin:0"><label for="payTarget">Pay, a year before tax</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <label><span class="hint" style="display:block;margin:0 0 4px">Floor: hides anything whose whole range is under it</span><input class="input" id="payFloor" name="pay_floor" value="{{ profile.pay_floor or '' }}" placeholder="140000" inputmode="numeric"></label>
+              <label><span class="hint" style="display:block;margin:0 0 4px">Target: what pay is scored against</span><input class="input" id="payTarget" name="pay_target" value="{{ profile.pay_target or '' }}" placeholder="170000" inputmode="numeric"></label>
+            </div>
+            <p class="hint" id="payHint"></p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </form>
+</main>
+<script>
+let W = {{ profile.wishes|tojson }};
+let P = {{ profile.places|tojson }};
+const E = {{ (profile.eligibility or {})|tojson }};
+const asWord = v => v === true ? "yes" : v === false ? "no" : v ?? "";
+document.querySelectorAll("[data-e]").forEach(el => el.value = asWord(E[el.dataset.e]));
+const MIDS = {{ mids|tojson }};
+const KINDS = ["want", "nice", "avoid", "never", "ask", "off"];
+const KIND_LABEL = {want: "green flag", nice: "bonus", avoid: "red flag", never: "dealbreaker", ask: "find out", off: "off"};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const $ = id => document.getElementById(id);
+const cv = $("cv_text");
+function stats() { const t = cv.value.trim(); $("cvstats").textContent = t ? `${t.split(/\s+/).length} words` : "Upload a file or paste below"; }
+function drawWishes() {
+  $("wishrows").innerHTML = W.map((w, i) => `<div class="weditor"><input value="${esc(w.text)}" data-i="${i}" placeholder="e.g. no heavy on-call" aria-label="Flag"><button type="button" class="x" data-x="${i}" aria-label="Remove this wish">×</button><div class="kinds" role="radiogroup" aria-label="How it counts">${KINDS.map(k => `<button type="button" class="${k} ${k === w.kind ? "on" : ""}" data-k="${i}" data-kind="${k}" role="radio" aria-checked="${k === w.kind}">${KIND_LABEL[k]}</button>`).join("")}</div></div>`).join("");
+}
+function drawPlaces() {
+  $("places").querySelectorAll(".tok").forEach(t => t.remove());
+  $("placeInput").insertAdjacentHTML("beforebegin", P.map((p, i) => `<span class="tok">${esc(p)}<button type="button" data-p="${i}" aria-label="Remove ${esc(p)}">×</button></span>`).join(""));
+}
+function payHint() {
+  const raw = $("payTarget").value.replace(/[,$\s]/g, "").replace(/k$/i, "000"), t = +raw;
+  const fl = +$("payFloor").value.replace(/[,$\s]/g, "").replace(/k$/i, "000");
+  const floorLine = fl && MIDS.length ? ` A floor of $${Math.round(fl / 1000)}K is above the midpoint of ${Math.round(MIDS.filter(m => m < fl).length / MIDS.length * 100)}% of them.` : "";
+  if (!raw || !t) { $("payHint").textContent = "Set a target to score pay. Matches without one count pay as unknown." + floorLine; return; }
+  const below = MIDS.filter(m => m < t).length;
+  $("payHint").textContent = (MIDS.length ? `Higher than ${Math.round(below / MIDS.length * 100)}% of the ${MIDS.length} jobs in your last search that state pay. ` : "")
+    + `Pay scores 5 at $${Math.round(t * .9 / 1000)}K and 10 at $${Math.round(t * 1.2 / 1000)}K.` + floorLine;
+}
+function addPlace() { const v = $("placeInput").value.trim(); if (v && !P.includes(v)) P.push(v); $("placeInput").value = ""; drawPlaces(); }
+document.addEventListener("input", e => { if (e.target.dataset.i) W[+e.target.dataset.i].text = e.target.value; if (e.target === cv) stats(); if (e.target.id === "payTarget" || e.target.id === "payFloor") payHint(); });
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.id === "addwish") { W.push({text: "", kind: "want"}); drawWishes(); document.querySelector(`[data-i="${W.length - 1}"]`).focus(); }
+  if (t.dataset.kind) { W[+t.dataset.k].kind = t.dataset.kind; drawWishes(); }
+  if (t.dataset.x) { W.splice(+t.dataset.x, 1); drawWishes(); }
+  if (t.dataset.p) { P.splice(+t.dataset.p, 1); drawPlaces(); }
+});
+$("places").addEventListener("click", e => { if (e.target === $("places")) $("placeInput").focus(); });
+$("placeInput").addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === ";") { e.preventDefault(); addPlace(); }
+  if (e.key === "Backspace" && !e.target.value && P.length) { P.pop(); drawPlaces(); }
+});
+$("cvfile").addEventListener("change", () => $("pf").requestSubmit());
+$("pf").addEventListener("submit", () => {
+  $("eligibility").value = JSON.stringify(Object.fromEntries([...document.querySelectorAll("[data-e]")].map(el => [el.dataset.e, el.tagName === "SELECT" ? ({yes: true, no: false}[el.value] ?? "") : el.value.trim()])));
+  addPlace(); $("wishes").value = JSON.stringify(W); $("placesValue").value = P.join("; "); });
+document.addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); $("pf").requestSubmit(); } });
+if (!/Mac|iPhone|iPad/.test(navigator.platform)) $("saveKey").textContent = "Ctrl+S";
+if (!W.length) W = [{text: "", kind: "want"}];
+drawWishes(); drawPlaces(); stats(); payHint();
+</script>
+{% endblock %}

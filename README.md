@@ -1,0 +1,77 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.webp">
+  <img src="docs/img/banner-light.webp" alt="Your best fits, without drowning in 151 postings across 3 job boards. One search for backend engineers in Austin, in a made-up job market, read from Google Jobs, Indeed and Glassdoor and graded against one CV. Go or Python on the backend, a green flag: 55 postings say yes, on 'Build and run the Go services behind card and ACH payments.' Fintech or developer tools, a bonus: 16 score higher, on 'Pawsaq is Los Sanctos's stock exchange.' Tobacco or weapons, a dealbreaker: 2 hidden, at Ammu-Notion and Red Apricot, on 'Ammu-Notion sells firearms, ammunition and accessories online in forty states.' No contract work: 2 hidden, on 'This is a 1099 independent contractor position'. At most 3 days in an office: 1 hidden, on 'In the office five days a week; our regional manager believes in face time.' A $170K target: 22 of 74 jobs with pay meet it; the top match, at 89, pays $180K to $220K.">
+</picture>
+
+```sh
+uv tool install git+https://github.com/serpapi/landsight
+landsight
+```
+
+It opens in your browser. You need a [SerpApi](https://serpapi.com) key (the free plan has 250 searches a month, and a first search in a big city uses about 80) and a model: Ollama on your machine, or a Claude API key. Data is kept in `~/.landsight/`. Your CV only leaves your machine if you choose Claude, or point Ollama at another machine.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/panel-sight-dark.webp">
+  <img src="docs/img/panel-sight-light.webp" alt="Every match on one line. Each dot is a job, placed by its score. Drag the line to say what is worth a look; the cards above it fill the page, the rest wait below.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/process-dark.webp">
+  <img src="docs/img/process-light.webp" alt="How it gets there Each step on the same made-up Austin search. A real first search in a big city takes about 25 SerpApi searches for the boards and up to 55 for full postings and ratings; a refresh reads the boards again and looks up only the new jobs. Google Jobs, Indeed and Glassdoor, in every place and region you pick, page by page, with each board&#x27;s count or error shown. Same company, same title once &quot;Sr.&quot; means &quot;senior&quot;, same level and city. Each board&#x27;s pay and rating are kept side by side. Most Indeed and Glassdoor results are a snippet. It looks each one up on Google Jobs, best matches first. The employer&#x27;s own Greenhouse, Lever or Ashby board, and the company&#x27;s Glassdoor rating. One model call per posting, the best 60 as soon as the search ends: its requirements against your CV, your flags, and what it demands of where and how you work. A claim must quote the posting or your CV word for word, and be about what it claims. Required or a plus comes from the posting&#x27;s own headings, years from the jobs on your CV. A dealbreaker only hides a job if a second, narrower question agrees or your profile settles it, and the job keeps the line that ruled it out. Eight weights you move live. Changing them costs no searches and no grading.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/panel-tune-dark.webp">
+  <img src="docs/img/panel-tune-light.webp" alt="You set what counts Eight weights, from skills to how fresh the posting is. Moving one reorders the list without a new search. Make one a must and it says how many jobs that hides.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/panel-quotes-dark.webp">
+  <img src="docs/img/panel-quotes-light.webp" alt="Each verdict points at a line in the posting Green lines are covered by your CV, red ones aren&#x27;t. Every quote is checked against the posting and your CV, and a claim that matches neither is dropped.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/panel-pay-dark.webp">
+  <img src="docs/img/panel-pay-light.webp" alt="Pay is compared with similar jobs in the same search The big dot is this job&#x27;s midpoint, the dashed line is the median for senior roles. Each figure says whether the employer posted it or Glassdoor estimated it.">
+</picture>
+
+## Also
+
+- Search several places at once, or a whole region (Europe, EMEA, DACH, Nordics, ...), on site or remote only. Each board is asked in the country's own language, and skipped where it has no listings.
+- Grading starts on its own with the best 60 matches when a search ends; grade more from the matches page, with the time and searches it may take shown before you start.
+- A progress page that shows every board in every place as it is read, with pages, counts and time left.
+- A refresh marks new jobs and the ones no board lists any more. `landsight refresh --grade` runs it from a daily cron.
+- Flags in your own words: green flags, bonuses, red flags, dealbreakers, and things to find out, which turn into questions for the first call.
+- A funnel that counts interviews reached and shows which way in (posting, direct note, referral) gets you more of them.
+- Full postings are fetched for snippet-only listings, and each employer's own Greenhouse, Lever or Ashby board is checked.
+- Glassdoor ratings and the newest reviews from people in your role, on demand.
+- A card at a company you've already applied to says so.
+- After an upgrade, `landsight recheck` applies new checks to the grades you already have, without the model.
+
+## How you can check the grading
+
+Every verdict quotes its source: the line of the posting it rests on, and the line of your CV that meets it. Code checks each quote word for word and drops a claim that doesn't hold, so what a card says is backed by text you can read. Code, not the model, settles whatever the posting or your profile decides: required or a plus from the posting's own headings and the boards' skill tags, years from the jobs on your CV, jobs limited to countries you can't work in. A job is hidden only after a second, narrower question agrees, and it keeps the line that ruled it out.
+
+A stronger model checked every claim on 112 postings graded by a local Qwen3 30B: after these checks, all 15 jobs it hid were right. Answers to your flags are the least certain part, so each one shows the sentence it was read from. The numbers are in [how it works](docs/how-it-works.md#grading-quality).
+
+## Limits
+
+- Google Jobs has no listings in some countries (Poland, Sweden, Turkey among them); there only Glassdoor is read.
+- Indeed means indeed.com, so US jobs only.
+- "Not on the employer's board" can be wrong. Aggregators rename jobs.
+- landsight never applies, sends or posts anything.
+
+[How it works](docs/how-it-works.md) has what each step costs, how the score is made, and every check.
+
+## Develop
+
+```sh
+uv sync
+uv run pytest
+uv run landsight serve --port 8812
+uv run --with playwright --with pillow python tools/screenshots.py http://127.0.0.1:8812   # README images, from the demo search
+```
+
+The README images are `tools/readme/layout.html` laid over real captures of the app. Edit the layout and run the last command without a URL to re-render them from the last captures.
+
+MIT © SerpApi

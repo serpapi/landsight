@@ -1,0 +1,41 @@
+[project]
+name = "landsight"
+version = "0.1.0"
+description = "Search Google Jobs, Indeed and Glassdoor at once, score every listing against your CV and flags, and track what you apply to. Through SerpApi."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "SerpApi", email = "contact@serpapi.com" },
+]
+keywords = ["serpapi", "jobs", "job-search", "google-jobs", "indeed", "glassdoor"]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.8.0",
+    "fastapi>=0.162.5",
+    "httpx>=0.28.1",
+    "jinja2>=3.1.6",
+    "pypdf>=7.0.1",
+    "python-multipart>=0.0.33",
+    "serpapi>=1.2.0",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/serpapi/landsight"
+Documentation = "https://github.com/serpapi/landsight/blob/master/docs/how-it-works.md"
+
+[project.scripts]
+landsight = "landsight:main"
+
+[tool.uv.build-backend]
+source-include = ["src/landsight/templates/*", "src/landsight/assets/*"]
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

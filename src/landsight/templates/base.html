@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}landsight{% endblock %}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='20' height='20' rx='5' fill='%23161b2b'/%3E%3Crect x='3' y='13' width='14' height='2' rx='1' fill='white'/%3E%3Ccircle cx='10' cy='8.5' r='3.2' fill='%233b6cf0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css?v={{ asset_v() }}">
+<script>try { const t = localStorage.getItem("landsight-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<script>document.addEventListener("error", e => { const i = e.target; if (i.tagName === "IMG" && i.dataset.i != null) i.replaceWith(Object.assign(document.createElement("span"), {className: "ph", textContent: i.dataset.i})); }, true);</script>
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="/"><i></i>landsight</a>
+  <nav class="nav" aria-label="Sections">
+    <a href="{{ '/s/' ~ last_search if last_search else '/' }}" class="{{ 'on' if here in ('listings.html','run.html') }}">Matches</a>
+    <a href="/funnel" class="{{ 'on' if here == 'funnel.html' }}">Funnel{% if funnel_count %}<span class="count">{{ funnel_count }}</span>{% endif %}</a>
+    <a href="/profile" class="{{ 'on' if here == 'profile.html' }}">Profile</a>
+    <a href="/setup" class="{{ 'on' if here == 'setup.html' }}">Setup</a>
+  </nav>
+  <div class="r">
+    <a class="pill hide-s{{ ' on' if here == 'home.html' }}" href="/">+ New search</a>
+    {% if account %}<span class="hide-s" title="SerpApi searches left: this month's plan plus any extra credits">{{ "{:,}".format(account.total_searches_left or 0) }} searches left</span>
+    {% elif not has_key %}<a href="/setup">Add a SerpApi key</a>{% endif %}
+    <button class="theme" id="themeBtn" aria-label="Switch light or dark">Dark</button>
+  </div>
+</header>
+{% block body %}{% endblock %}
+<script>
+(() => {
+  const btn = document.getElementById("themeBtn"), root = document.documentElement;
+  const isDark = () => (root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+  const label = () => btn.textContent = isDark() ? "Light" : "Dark";
+  btn.addEventListener("click", () => { root.dataset.theme = isDark() ? "light" : "dark"; try { localStorage.setItem("landsight-theme", root.dataset.theme); } catch (e) {} label(); });
+  label();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", label);
+})();
+</script>
+</body>
+</html>

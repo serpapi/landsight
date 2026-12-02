@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_ui.html" import ring, logo %}
+{% block title %}Funnel · landsight{% endblock %}
+{% block body %}
+<main class="wrap" style="max-width:1600px">
+  <div class="hero">
+    <div><h1>Your applications</h1><p>What counts is interviews reached. Applications sent are the cost. Drag a card to move it; click it for its details.</p></div>
+    {% if due %}<span class="pill warn">{{ due|length }} follow-up{{ 's' if due|length > 1 }} due this week</span>{% endif %}
+  </div>
+
+  <div class="fstats">
+    <div class="fs big"><b>{{ reached }}</b><span>interview{{ '' if reached == 1 else 's' }} reached</span></div>
+    {% set prev = namespace(n=None, st=None) %}
+    {% for st, n in reach.items() if st in ('watching', 'sent', 'replied') %}
+    <div class="fs"><b>{{ n }}</b><span>{{ 'tracked' if st == 'watching' else st }}</span>{% if prev.n %}<em>{{ (n / prev.n * 100)|round|int }}% of {{ 'tracked' if prev.st == 'watching' else prev.st }}</em>{% endif %}</div>
+    {% set prev.n = n %}{% set prev.st = st %}
+    {% endfor %}
+    {% if best %}{% set c, v = best %}
+    <div class="fs"><b>{{ (v.interview / v.sent * 100)|round|int }}%</b><span>{{ c }} interview rate</span>
+      <em>{{ v.interview }} of {{ v.sent }}{% for oc, ov in by_channel.items() if oc != c and ov.sent %}, vs {{ ov.interview }} of {{ ov.sent }} by {{ oc }}{% endfor %}</em></div>
+    {% else %}
+    <div class="fs"><b>–</b><span>best way in</span><em>Shows after ten sent{% if reach.sent %}; {{ reach.sent }} so far{% endif %}</em></div>
+    {% endif %}
+  </div>
+
+  {% if not rows %}
+  <p class="empty">Nothing saved yet. On a match, press <kbd>s</kbd> or Save.</p>
+  {% else %}
+  <div class="kan" id="board">
+    {% for st in stages %}
+    {% set lane = rows|selectattr('stage', 'equalto', st)|list %}
+    <section class="col" data-stage="{{ st }}"><h3>{{ 'saved' if st == 'watching' else st }} <span>{{ lane|length }}</span></h3>
+      {% for r in lane %}
+      <article class="mini" draggable="true" data-id="{{ r.job_id }}" tabindex="0">
+        <div class="h">{{ logo(r.job.company, r.job.logo) }}<span class="co">{{ r.job.company|brand }}</span>{{ ring(r.score) }}</div>
+        <p>{{ r.job.title }}</p>
+        <div class="f">
+          <span class="stars" title="How keen you are">{% for i in range(1,6) %}<button data-int="{{ i }}" class="{{ 'on' if r.interest and i <= r.interest }}" aria-label="Keen {{ i }} of 5">★</button>{% endfor %}</span>
+          {% if r.follow_up %}<span class="due">follow up {{ r.follow_up|dateshort }}</span>{% else %}<span class="ch">{{ r.channel }}</span>{% endif %}
+        </div>
+      </article>
+      {% else %}
+      <div class="empty">Drag a card here</div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+
+  <div class="box" style="margin-top:28px;max-width:680px">
+    <h3>Which way in works for you</h3><p class="sub">Set the channel on each application. After ten, this says whether a referral or a direct note beats a board posting for you.</p>
+    <table class="chan">
+      <tr><th>Channel</th><th class="r">Sent</th><th class="r">Replied</th><th class="r">Interview</th><th class="r">Rate</th></tr>
+      {% for c, v in by_channel.items() %}<tr><td>{{ c[:1]|upper ~ c[1:] }}</td><td class="r">{{ v.sent }}</td><td class="r">{{ v.replied }}</td><td class="r">{{ v.interview }}</td><td class="r">{{ ((v.interview / v.sent * 100)|round|int ~ '%') if v.sent else '–' }}</td></tr>{% endfor %}
+    </table>
+  </div>
+  {% endif %}
+</main>
+
+<aside class="panel app" id="drawer" aria-label="Application"></aside>
+<script>
+const ROWS = {{ rows|tojson }};
+const STAGES = {{ stages|tojson }};
+const CHANNELS = {{ channels|tojson }};
+const post = (url, body) => fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const link = u => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
+const when = t => new Date(t * 1000).toLocaleDateString(undefined, {day: "numeric", month: "short"});
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+const label = st => st === "watching" ? "saved" : st;
+let dragId = null, openId = null;
+
+document.addEventListener("dragstart", e => { const c = e.target.closest && e.target.closest(".mini"); if (!c) return; dragId = c.dataset.id; c.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; });
+document.addEventListener("dragend", () => { document.querySelectorAll(".mini.drag").forEach(c => c.classList.remove("drag")); document.querySelectorAll(".col.over").forEach(l => l.classList.remove("over")); });
+document.querySelectorAll(".col").forEach(lane => {
+  lane.addEventListener("dragover", e => { e.preventDefault(); lane.classList.add("over"); });
+  lane.addEventListener("dragleave", e => { if (!lane.contains(e.relatedTarget)) lane.classList.remove("over"); });
+  lane.addEventListener("drop", async e => { e.preventDefault(); if (!dragId) return; await post(`/api/job/${dragId}/track`, {stage: lane.dataset.stage}); location.reload(); });
+});
+
+function drawer(id) {
+  const r = ROWS.find(x => x.job_id === id); if (!r) return;
+  openId = id;
+  const j = r.job || {}, i = STAGES.indexOf(r.stage), next = STAGES[i + 1], prev = STAGES[i - 1];
+  const d = document.getElementById("drawer");
+  d.innerHTML = `<button class="closex" data-close="1" aria-label="Close">×</button>
+    <div class="ph-head"><div class="who"><b>${esc(j.company && j.company === j.company.toLowerCase() ? j.company.replace(/(^|\s)\p{L}/gu, m => m.toUpperCase()) : j.company)}</b><span>${esc(j.location || "")}${j.pay ? ` · ${({USD: "$", EUR: "€", GBP: "£"})[j.pay.currency] ?? esc(j.pay.currency || "") + " "}${Math.round(j.pay.min / 1000)}K–${Math.round(j.pay.max / 1000)}K` : ""}</span></div>
+      <h2>${esc(j.title)}</h2>
+      <div class="facts"><span class="fact">now ${esc(label(r.stage))}</span>${r.score != null ? `<span class="fact">${r.score} match</span>` : ""}</div>
+      <div class="ph-acts">
+        ${next && r.stage !== "closed" ? `<button class="go" data-move="${next}">Move to ${label(next)}</button>` : ""}
+        ${prev ? `<button class="ghost" data-move="${prev}">Back to ${label(prev)}</button>` : ""}
+        ${r.stage !== "closed" ? `<button class="ghost" data-move="closed">Close it</button>` : ""}
+      </div></div>
+    <div class="sec">
+      <label class="field"><span>Channel</span><select class="input" data-field="channel">${CHANNELS.map(c => `<option ${c === r.channel ? "selected" : ""}>${c}</option>`).join("")}</select></label>
+      <label class="field"><span>Follow up on</span><input class="input" type="date" data-field="follow_up" value="${esc(r.follow_up || "")}"></label>
+      <label class="field" style="margin:0"><span>Notes</span><input class="input" data-field="notes" value="${esc(r.notes || "")}" placeholder="Who you talked to, what's next"></label>
+    </div>
+    ${(j.routes || []).length ? `<div class="sec"><h4>Links</h4>${j.routes.slice(0, 3).map(x => `<a class="route2" href="${link(x.url)}" target="_blank" rel="noopener">${esc(x.title || host(x.url))}<span>${esc(host(x.url))}</span></a>`).join("")}</div>` : ""}
+    <div class="sec"><h4>Timeline</h4><ol class="timeline">${r.events.map(e => `<li><span class="w">${when(e.t)}</span><span>${esc(e.stage ? "Moved to " + label(e.stage) : e.note)}</span></li>`).join("")}</ol>
+      <p class="hint" style="margin-top:16px"><button class="linkish" data-remove="1">Remove from the funnel</button></p></div>`;
+  d.classList.add("open");
+}
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button, .mini, a"); if (!t || t.tagName === "A") return;
+  if (t.dataset.int) { e.stopPropagation(); const id = t.closest(".mini").dataset.id; await post(`/api/job/${id}/track`, {interest: +t.dataset.int}); return location.reload(); }
+  if (t.classList.contains("mini")) return drawer(t.dataset.id);
+  if (t.dataset.close) return document.getElementById("drawer").classList.remove("open");
+  if (t.dataset.move) { await post(`/api/job/${openId}/track`, {stage: t.dataset.move}); return location.reload(); }
+  if (t.dataset.remove) { await post(`/api/job/${openId}/untrack`); return location.reload(); }
+});
+document.addEventListener("change", e => { if (e.target.dataset.field && openId) post(`/api/job/${openId}/track`, {[e.target.dataset.field]: e.target.value}); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") document.getElementById("drawer").classList.remove("open");
+  if (e.key === "Enter" && e.target.classList && e.target.classList.contains("mini")) drawer(e.target.dataset.id);
+});
+</script>
+{% endblock %}

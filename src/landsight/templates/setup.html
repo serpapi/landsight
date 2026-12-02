@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Setup · landsight{% endblock %}
+{% block body %}
+<main class="wrap narrow">
+  <form method="post" action="/setup">
+    <div class="hero">
+      <div><h1>Setup</h1><p>Keys live in {{ config_path }}, readable only by you. Environment variables win over what's saved here.</p></div>
+      <button class="go big-btn">Save</button>
+    </div>
+    {% if request_saved %}<p class="notice">Saved.</p>{% endif %}
+    <div class="stack">
+      <section class="box">
+        <h3>SerpApi</h3><p class="sub">Reads the three job boards.</p>
+        <label class="field"><span>API key{% if has_key %}, saved (leave empty to keep it){% endif %}</span><input class="input" type="password" name="serpapi_key" autocomplete="off"></label>
+        {% if account %}<dl class="kv"><dt>Plan</dt><dd>{{ account.plan_name }}</dd><dt>This month</dt><dd>{{ "{:,}".format(account.this_month_usage or 0) }} used of {{ "{:,}".format(account.searches_per_month or 0) }}, {{ "{:,}".format(account.plan_searches_left or 0) }} left</dd>{% if account.extra_credits %}<dt>Extra credits</dt><dd>{{ "{:,}".format(account.extra_credits) }}, used once the month's searches run out</dd>{% endif %}<dt>Left in all</dt><dd>{{ "{:,}".format(account.total_searches_left or 0) }} searches</dd></dl>{% endif %}
+        <p class="hint">Get one at <a href="https://serpapi.com/manage-api-key" target="_blank" rel="noopener">serpapi.com/manage-api-key</a>. The free plan's 250 searches a month cover a first search and a few refreshes.</p>
+        <div class="egrid" style="margin-top:14px">
+          <label class="field"><span>Full postings per search</span><input class="input" type="number" min="0" name="full_text_limit" value="{{ limits.full_text }}"></label>
+          <label class="field"><span>Company ratings per search</span><input class="input" type="number" min="0" name="company_limit" value="{{ limits.companies }}"></label>
+        </div>
+        <p class="hint">Most Indeed and Glassdoor results are a snippet; each full posting found costs one search, best matches first. Grading looks up the rest one at a time. Cached lookups are free and don't count.</p>
+      </section>
+      <section class="box">
+        <h3>Grading</h3><p class="sub">The model that reads each posting against your CV.</p>
+        {% if model_ready[0] %}<p class="notice">Ready: {{ model_label }}.</p>{% else %}<p class="notice bad">{{ model_ready[1] }}</p>{% endif %}
+        <label class="choice"><input type="radio" name="llm_provider" value="anthropic" {{ 'checked' if llm.provider == 'anthropic' }}>
+          <div><b>Anthropic API</b><p class="hint" style="margin:2px 0 0">Stronger grades. One API call per listing, billed to your Anthropic account, which also receives your CV.</p>
+            <div class="sub"><label class="field"><span>API key{% if llm.anthropic_key %}, saved{% endif %}</span><input class="input" type="password" name="anthropic_key" autocomplete="off"></label>
+              <label class="field"><span>Model</span><input class="input" name="anthropic_model" value="{{ llm.anthropic_model }}"></label></div></div></label>
+        <label class="choice"><input type="radio" name="llm_provider" value="ollama" {{ 'checked' if llm.provider == 'ollama' }}>
+          <div><b>Ollama, on your machine</b><p class="hint" style="margin:2px 0 0">Free, and your CV stays on the machine that runs Ollama. A 30B model grades well enough to check; smaller ones grade coarser.</p>
+            <div class="sub"><label class="field"><span>URL</span><input class="input" name="ollama_url" value="{{ llm.ollama_url }}"></label>
+              <label class="field"><span>Model</span><input class="input" name="ollama_model" value="{{ llm.ollama_model }}"></label></div></div></label>
+        <label class="field" style="max-width:260px"><span>Grade automatically after a search</span><input class="input" type="number" min="0" name="auto_grade" value="{{ limits.auto_grade }}"></label>
+        <p class="hint">The best matches, this many, as soon as the search is done. 0 waits for you. Grade more from the matches page.</p>
+      </section>
+    </div>
+  </form>
+</main>
+{% endblock %}

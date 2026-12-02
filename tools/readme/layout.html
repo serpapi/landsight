@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>landsight README art</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: oklch(98.5% 0.003 250); --stage: oklch(95% 0.008 250); --card: oklch(100% 0 0); --line: oklch(91% 0.008 250);
+  --ink: oklch(20% 0.03 260); --ink2: oklch(42% 0.03 260); --muted: oklch(56% 0.02 260);
+  --acc: oklch(20% 0.03 260); --on-acc: oklch(99% 0 0); --sig: oklch(52% 0.2 262); --good: oklch(42% 0.11 155); --hi: oklch(60% 0.15 155);
+  --shadow: oklch(20% 0.02 265 / .16);
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: oklch(16.5% 0.012 255); --stage: oklch(19.5% 0.014 255); --card: oklch(20.5% 0.014 255); --line: oklch(28% 0.014 255);
+  --ink: oklch(94% 0.008 255); --ink2: oklch(78% 0.012 255); --muted: oklch(62% 0.014 255);
+  --acc: oklch(92% 0.01 255); --on-acc: oklch(18% 0.02 255); --sig: oklch(70% 0.15 255); --good: oklch(78% 0.12 155); --shadow: oklch(0% 0 0 / .5);
+} }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Instrument Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+.dark { display: none !important; }
+@media (prefers-color-scheme: dark) { .light { display: none !important; } .dark { display: block !important; } }
+section { width: 1600px; background: var(--bg); position: relative; overflow: hidden; }
+
+/* banner: what you write down, what it did */
+#banner { padding: 76px 90px 70px; }
+.mark { display: flex; align-items: center; gap: 16px; font-weight: 700; font-size: 44px; letter-spacing: -0.035em; }
+.mark i { width: 50px; height: 32px; position: relative; display: inline-block; }
+.mark i::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; border-radius: 3px; background: var(--ink); }
+.mark i::after { content: ""; position: absolute; left: 16px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--sig); }
+#banner h1, #process .title { margin: 30px 0 0; font-size: 62px; line-height: 1.06; font-weight: 700; letter-spacing: -0.035em; max-width: 1300px; }
+.lede { margin: 20px 0 0; font-size: 27px; color: var(--ink2); }
+.ce { margin-top: 40px; }
+.row { display: grid; grid-template-columns: 500px 60px 1fr; gap: 20px; align-items: center; padding: 22px 0; border-top: 1.5px solid var(--line); }
+.in { background: var(--card); border-radius: 16px; padding: 20px 24px; box-shadow: 0 0 0 1.5px var(--line), 0 20px 40px -28px var(--shadow); }
+.in b { display: block; font-size: 29px; font-weight: 700; letter-spacing: -0.01em; }
+.kind { display: inline-block; margin-top: 10px; font-size: 20px; font-weight: 600; padding: 4px 12px; border-radius: 8px; }
+.k-g { background: oklch(95% 0.04 155); color: oklch(42% 0.11 155); } .k-r { background: oklch(96% 0.025 30); color: oklch(48% 0.15 30); }
+.k-d { background: oklch(48% 0.15 30); color: white; } .k-w { background: var(--stage); color: var(--ink2); }
+@media (prefers-color-scheme: dark) { .k-g { background: oklch(32% 0.05 155); color: oklch(78% 0.12 155); } .k-r { background: oklch(32% 0.05 30); color: oklch(76% 0.12 30); } .k-d { background: oklch(55% 0.15 30); } }
+.ar { color: var(--muted); font-size: 44px; text-align: center; }
+.out { display: grid; grid-template-columns: 190px 1fr; gap: 24px; align-items: center; }
+.big { font: 500 72px "IBM Plex Mono", monospace; letter-spacing: -0.05em; line-height: 0.95; }
+.big small { display: block; font-size: 20px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-top: 8px; }
+.out q { font-size: 25px; color: var(--ink2); line-height: 1.38; quotes: "\201C" "\201D"; }
+.out .who { display: block; font-size: 19px; color: var(--muted); margin-top: 8px; font-weight: 600; }
+
+/* process */
+#process { padding: 80px 90px 80px; }
+#process .title { margin-top: 0; }
+.steps { list-style: none; margin: 44px 0 0; padding: 0; display: grid; gap: 14px; }
+.steps li { display: grid; grid-template-columns: 64px 1fr 230px; gap: 28px; align-items: center; background: var(--card); border-radius: 18px; padding: 24px 32px;
+  box-shadow: 0 0 0 1.5px var(--line), 0 20px 40px -30px var(--shadow); }
+.steps .n { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--stage); font: 500 24px "IBM Plex Mono", monospace; color: var(--ink2); }
+.steps b { font-size: 30px; font-weight: 700; letter-spacing: -0.015em; } .steps p { margin: 6px 0 0; font-size: 22px; line-height: 1.45; color: var(--ink2); }
+.stat { text-align: right; font: 500 54px "IBM Plex Mono", monospace; letter-spacing: -0.05em; line-height: 1; }
+.stat small { display: block; font-size: 19px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-top: 6px; }
+
+/* feature panels */
+.panel { height: 760px; padding: 0 100px; display: grid; grid-template-columns: 560px 1fr; gap: 72px; align-items: center; }
+.panel.flip { grid-template-columns: 1fr 560px; }
+.panel.wide { grid-template-columns: 430px 1fr; gap: 56px; }
+.panel.flip .text { order: 2; }
+.text h2 { margin: 0; font-size: 54px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; }
+.text p { margin: 24px 0 0; font-size: 27px; line-height: 1.5; color: var(--ink2); }
+.text .fact { margin-top: 28px; display: flex; gap: 36px; }
+.text .fact div b { display: block; font: 500 50px "IBM Plex Mono", monospace; letter-spacing: -0.05em; color: var(--ink); }
+.text .fact div span { font-size: 21px; color: var(--muted); }
+.stage { height: 640px; border-radius: 24px; background: var(--stage); display: grid; place-items: center; overflow: hidden; }
+.stage img { display: block; max-width: 88%; max-height: 86%; border-radius: 18px; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -28px var(--shadow); }
+.stage.zoom img { width: 90%; max-height: none; }
+.big small, .stat small, .fact span { font-family: "Instrument Sans", system-ui, sans-serif; letter-spacing: 0; }
+</style>
+</head>
+<body>
+
+<section id="banner">
+  <div class="mark"><i></i>landsight</div>
+  <h1>Your best fits, without drowning in 151 postings across 3 job boards.</h1>
+  <p class="lede">One search for backend engineers in Austin, in a made-up job market, read from Google Jobs, Indeed and Glassdoor and graded against one CV.</p>
+  <div class="ce">
+    <div class="row"><div class="in"><b>Go or Python on the backend</b><span class="kind k-g">green flag</span></div><div class="ar">&rarr;</div>
+      <div class="out"><div class="big">55<small>postings say yes</small></div><div><q>Build and run the Go services behind card and ACH payments.</q><span class="who">From Maize Bank's payments posting</span></div></div></div>
+    <div class="row"><div class="in"><b>Fintech or developer tools</b><span class="kind k-g">bonus</span></div><div class="ar">&rarr;</div>
+      <div class="out"><div class="big">16<small>score higher</small></div><div><q>Pawsaq is Los Sanctos's stock exchange.</q><span class="who">From Pawsaq's market data posting</span></div></div></div>
+    <div class="row"><div class="in"><b>Tobacco or weapons</b><span class="kind k-d">dealbreaker</span></div><div class="ar">&rarr;</div>
+      <div class="out"><div class="big">2<small>hidden</small></div><div><q>Ammu-Notion sells firearms, ammunition and accessories online in forty states.</q><span class="who">Ammu-Notion and Red Apricot</span></div></div></div>
+    <div class="row"><div class="in"><b>No contract work</b><span class="kind k-w">where you work</span></div><div class="ar">&rarr;</div>
+      <div class="out"><div class="big">2<small>hidden</small></div><div><q>This is a 1099 independent contractor position</q><span class="who">From Monster Moe's Truck and Tow</span></div></div></div>
+    <div class="row"><div class="in"><b>At most 3 days in an office</b><span class="kind k-w">where you work</span></div><div class="ar">&rarr;</div>
+      <div class="out"><div class="big">1<small>hidden</small></div><div><q>In the office five days a week; our regional manager believes in face time.</q><span class="who">From Munder Difflin</span></div></div></div>
+    <div class="row"><div class="in"><b>$170K a year</b><span class="kind k-w">pay target</span></div><div class="ar">&rarr;</div>
+      <div class="out"><div class="big">22<small>of 74 with pay</small></div><div><q>$180K to $220K, 13% over the median for senior roles in this search</q><span class="who">The top match, at 89</span></div></div></div>
+  </div>
+</section>
+
+<section id="panel-sight" class="panel wide">
+  <div class="text">
+    <h2>Every match on one line</h2>
+    <p>Each dot is a job, placed by its score. Drag the line to say what is worth a look; the cards above it fill the page, the rest wait below.</p>
+  </div>
+  <div class="stage"><img class="light" src="build/sight-light.png" alt=""><img class="dark" src="build/sight-dark.png" alt=""></div>
+</section>
+
+<section id="process">
+  <h2 class="title">How it gets there</h2>
+  <p class="lede">Each step on the same made-up Austin search. A real first search in a big city takes about 25 SerpApi searches for the boards and up to 55 for full postings and ratings; a refresh reads the boards again and looks up only the new jobs.</p>
+  <ol class="steps">
+    <li><span class="n">1</span><div><b>Reads three boards</b><p>Google Jobs, Indeed and Glassdoor, in every place and region you pick, page by page, with each board's count or error shown.</p></div><div class="stat">151<small>listings</small></div></li>
+    <li><span class="n">2</span><div><b>Merges the same job</b><p>Same company, same title once "Sr." means "senior", same level and city. Each board's pay and rating are kept side by side.</p></div><div class="stat">86<small>jobs</small></div></li>
+    <li><span class="n">3</span><div><b>Finds the full posting</b><p>Most Indeed and Glassdoor results are a snippet. It looks each one up on Google Jobs, best matches first.</p></div><div class="stat">77<small>full postings</small></div></li>
+    <li><span class="n">4</span><div><b>Checks the employer and the company</b><p>The employer's own Greenhouse, Lever or Ashby board, and the company's Glassdoor rating.</p></div><div class="stat">83<small>jobs rated</small></div></li>
+    <li><span class="n">5</span><div><b>Reads each posting against you</b><p>One model call per posting, the best 60 as soon as the search ends: its requirements against your CV, your flags, and what it demands of where and how you work.</p></div><div class="stat">299<small>requirements</small></div></li>
+    <li><span class="n">6</span><div><b>Checks every quote</b><p>A claim must quote the posting or your CV word for word, and be about what it claims. Required or a plus comes from the posting's own headings, years from the jobs on your CV.</p></div><div class="stat">1,068<small>claims checked, 490 dropped</small></div></li>
+    <li><span class="n">7</span><div><b>Asks again before hiding a job</b><p>A dealbreaker only hides a job if a second, narrower question agrees or your profile settles it, and the job keeps the line that ruled it out.</p></div><div class="stat">8<small>hidden</small></div></li>
+    <li><span class="n">8</span><div><b>Ranks by your weights</b><p>Eight weights you move live. Changing them costs no searches and no grading.</p></div><div class="stat">0<small>searches to re-rank</small></div></li>
+  </ol>
+</section>
+
+<section id="panel-tune" class="panel">
+  <div class="text">
+    <h2>You set what counts</h2>
+    <p>Eight weights, from skills to how fresh the posting is. Moving one reorders the list without a new search. Make one a must and it says how many jobs that hides.</p>
+  </div>
+  <div class="stage zoom"><img class="light" src="build/tune-light.png" alt="" style="width:52%"><img class="dark" src="build/tune-dark.png" alt="" style="width:52%"></div>
+</section>
+
+<section id="panel-quotes" class="panel flip">
+  <div class="text">
+    <h2>Each verdict points at a line in the posting</h2>
+    <p>Green lines are covered by your CV, red ones aren't. Every quote is checked against the posting and your CV, and a claim that matches neither is dropped.</p>
+  </div>
+  <div class="stage zoom"><img class="light" src="build/quotes-light.png" alt=""><img class="dark" src="build/quotes-dark.png" alt=""></div>
+</section>
+
+<section id="panel-pay" class="panel">
+  <div class="text">
+    <h2>Pay is compared with similar jobs in the same search</h2>
+    <p>The big dot is this job's midpoint, the dashed line is the median for senior roles. Each figure says whether the employer posted it or Glassdoor estimated it.</p>
+  </div>
+  <div class="stage zoom"><img class="light" src="build/pay-light.png" alt=""><img class="dark" src="build/pay-dark.png" alt=""></div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ s.q }} · landsight{% endblock %}
+{% block body %}
+<main class="main">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1>{{ s.q[:1]|upper ~ s.q[1:] }}{% if s|where %} in {{ s|where }}{% endif %}</h1>
+        <p id="meta"><span id="count"></span> from
+          {%- for x in s.sources %}{{ ',' if not loop.first and not loop.last else (' and' if loop.last and not loop.first else '') }} <span class="{{ 'fail' if x.ok == false else 'muted' if x.ok is none else '' }}" title="{{ x.note or '' }}">{{ x.source }} {{ x.count if x.ok else ('skipped' if x.ok is none else 'failed') }}</span>{%- endfor -%}
+          . {{ s.calls }} searches{% if s.cached %}, {{ s.cached }} from cache{% endif %}.
+          {%- if runs|length > 1 %} Refreshed {{ runs[-1].t|int|datefmt }}, <b>{{ runs[-1].new }} new</b>.{% endif %}</p>
+        {% if s.error %}<p class="bad" style="margin-top:4px">The last refresh failed: {{ s.error }}</p>{% endif %}
+      </div>
+    </div>
+    <section class="gradebar" id="gradebar" hidden></section>
+    <section class="sight" id="sight" aria-label="Every match by score"></section>
+    <div class="toolrow"><div class="bar presets-row" id="presets"></div>
+      <div class="bar tools">
+        <div class="menu" id="sortMenu"><button class="pill" data-menu="sortMenu" aria-haspopup="true">Sort <b id="sortLabel"></b></button><div class="pop" id="sorts" role="menu"></div></div>
+        <div class="menu" id="filterMenu"><button class="pill" data-menu="filterMenu" aria-haspopup="true" id="filterBtn">+ Filter</button><div class="pop" id="filters" role="menu"></div></div>
+        <div class="menu" id="refreshMenu"><button class="pill" data-menu="refreshMenu" aria-haspopup="true">Refresh</button>
+          <div class="pop explain" role="dialog" aria-label="Refresh this search">
+            <b>Read the boards again</b>
+            <p>Every board in {{ again.places }} place{{ 's' if again.places != 1 }}, {{ 'every page' if not s.pages else 'the first ' ~ s.pages ~ ' pages' }}, past the day-long cache. New jobs are marked new; jobs no board lists any more show when they were last seen. Jobs you already have keep their grades and lookups.</p>
+            <dl><dt>Boards</dt><dd>about {{ again.boards }} searches{% if again.last %}, as many pages as the last read{% endif %}</dd>
+              <dt>New jobs</dt><dd>up to {{ again.lookups }} more, for full postings and company ratings</dd>
+              <dt>Grading</dt><dd>the best {{ again.grade }} new matches, on its own</dd>
+              {% if account %}<dt>You have</dt><dd>{{ "{:,}".format(account.total_searches_left or 0) }} searches left</dd>{% endif %}</dl>
+            <form method="post" action="/s/{{ s.id }}/refresh"><button class="go sigbtn">Refresh now, about {{ again.boards }} to {{ again.boards + again.lookups }} searches</button></form>
+          </div></div>
+        <label class="find"><input id="filter" type="search" placeholder="Find title, company, place" aria-label="Filter listings"><kbd>/</kbd></label>
+      </div>
+    </div>
+    <div class="notes" id="notes"></div>
+    <div class="grid" id="rows"></div>
+    <div class="foot" id="hidden"></div>
+  </div>
+</main>
+
+<aside class="panel" id="detail" aria-label="Selected match" aria-live="polite"></aside>
+<aside class="panel tune" id="tune" aria-label="Tune your matches"></aside>
+<script>
+const SID = {{ s.id }};
+let JOBS = {{ jobs|tojson }};
+const PREFS = {{ prefs|tojson }};
+const WISHES = {{ wishes|tojson }};
+const PROFILE = {{ {"hidden": profile.hidden_companies, "target": profile.pay_target, "has_cv": profile.cv_text|length > 0, "places": profile.places, "remote_ok": profile.remote_ok, "floor": profile.pay_floor, "has_elig": (profile.eligibility or {})|length > 0}|tojson }};
+const MODEL = {{ model_label|tojson }};
+const RUNS = {{ runs|tojson }};
+const READY = {{ model_ready|list|tojson }};
+const BATCH = {{ batch }};
+</script>
+<script src="/assets/listings.js?v={{ asset_v() }}"></script>
+{% endblock %}

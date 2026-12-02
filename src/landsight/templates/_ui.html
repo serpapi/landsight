@@ -1,0 +1,4 @@
+{% macro tone(t) %}{{ 'none' if t is none else 'hi' if t >= 80 else 'ok' if t >= 70 else 'mid' if t >= 60 else 'lo' }}{% endmacro %}
+{% macro ring(t) %}<span class="ring {{ tone(t) }}" role="img" aria-label="{{ 'not scored' if t is none else t ~ ' match' }}">{{ '?' if t is none else t }}</span>{% endmacro %}
+{% macro initials(name) %}{% set ws = (name or '?')|replace('.', '')|replace(',', '')|split_words %}{{ (ws[:2]|map('first')|join)|upper or '?' }}{% endmacro %}
+{% macro logo(company, src) %}<div class="logo">{% if src %}<img src="{{ src }}" alt="" loading="lazy" data-i="{{ initials(company) }}">{% else %}<span class="ph">{{ initials(company) }}</span>{% endif %}</div>{% endmacro %}
