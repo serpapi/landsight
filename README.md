@@ -1,7 +1,13 @@
+# landsight
+
+Search Google Jobs, Indeed and Glassdoor at once, and grade every posting against your CV and the things you want from a job. Open source, runs on your machine with your own [SerpApi](https://serpapi.com) key, and built on SerpApi's [Google Jobs](https://serpapi.com/google-jobs-api), [Indeed Jobs](https://serpapi.com/indeed-jobs-api) and [Glassdoor Jobs](https://serpapi.com/glassdoor-jobs-api) APIs.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.webp">
   <img src="docs/img/banner-light.webp" alt="Your best fits, without drowning in 151 postings across 3 job boards. One search for backend engineers in Austin, in a made-up job market, read from Google Jobs, Indeed and Glassdoor and graded against one CV. Go or Python on the backend, a green flag: 55 postings say yes, on 'Build and run the Go services behind card and ACH payments.' Fintech or developer tools, a bonus: 16 score higher, on 'Pawsaq is Los Sanctos's stock exchange.' Tobacco or weapons, a dealbreaker: 2 hidden, at Ammu-Notion and Red Apricot, on 'Ammu-Notion sells firearms, ammunition and accessories online in forty states.' No contract work: 2 hidden, on 'This is a 1099 independent contractor position'. At most 3 days in an office: 1 hidden, on 'In the office five days a week; our regional manager believes in face time.' A $170K target: 22 of 74 jobs with pay meet it; the top match, at 89, pays $180K to $220K.">
 </picture>
+
+## Quick start
 
 ```sh
 uv tool install git+https://github.com/serpapi/landsight
@@ -9,6 +15,8 @@ landsight
 ```
 
 It opens in your browser. You need a [SerpApi](https://serpapi.com) key (the free plan has 250 searches a month, and a first search in a big city uses about 80) and a model: Ollama on your machine, or a Claude API key. Data is kept in `~/.landsight/`. Your CV only leaves your machine if you choose Claude, or point Ollama at another machine.
+
+## How it works
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/panel-sight-dark.webp">
@@ -35,7 +43,7 @@ It opens in your browser. You need a [SerpApi](https://serpapi.com) key (the fre
   <img src="docs/img/panel-pay-light.webp" alt="Pay is compared with similar jobs in the same search The big dot is this job&#x27;s midpoint, the dashed line is the median for senior roles. Each figure says whether the employer posted it or Glassdoor estimated it.">
 </picture>
 
-## Also
+## Features
 
 - Search several places at once, or a whole region (Europe, EMEA, DACH, Nordics, ...), on site or remote only. Each board is asked in the country's own language, and skipped where it has no listings.
 - Grading starts on its own with the best 60 matches when a search ends; grade more from the matches page, with the time and searches it may take shown before you start.
@@ -63,6 +71,18 @@ A stronger model checked every claim on 112 postings graded by a local Qwen3 30B
 
 [How it works](docs/how-it-works.md) has what each step costs, how the score is made, and every check.
 
+## Built on SerpApi
+
+| Engine | What landsight uses it for |
+|---|---|
+| [Google Jobs API](https://serpapi.com/google-jobs-api) | Listings with full descriptions and apply links, and the full posting for a snippet from another board |
+| [Indeed Jobs API](https://serpapi.com/indeed-jobs-api) | Listings with pay ranges and Indeed's company rating |
+| [Glassdoor Jobs API](https://serpapi.com/glassdoor-jobs-api) | Listings with pay estimates, skill tags and company ratings |
+| [Glassdoor Companies API](https://serpapi.com/glassdoor-companies-api) | Rating and industry for companies the boards didn't rate |
+| [Glassdoor Reviews API](https://serpapi.com/glassdoor-reviews-api) | The newest reviews from people in your role, on demand |
+
+SerpApi gets only what you type as the search, and the titles and company names of the jobs it found; nothing from your CV.
+
 ## Develop
 
 ```sh
@@ -76,4 +96,6 @@ uv run --with playwright --with pillow python tools/screenshots.py http://127.0.
 
 The demo is a made-up job market (`tools/demo/cast.py`): employers from games and films, plus invented companies, read by the real pipeline twice and graded by your model. The README images are `tools/readme/layout.html` laid over real captures of the app. Edit the layout and run the last command without a URL to re-render them from the last captures.
 
-MIT © SerpApi
+## License
+
+MIT © 2026 SerpApi, LLC. See [LICENSE](LICENSE).
