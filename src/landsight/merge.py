@@ -12,21 +12,41 @@ def place_key(location):
 
 
 def merge(listings):
-    jobs = []
-    by_company = {}
-    for l in sorted(listings, key=lambda l: (l["description"] is None, l["source"] != "google_jobs")):
-        company = norm_company(l["company"])
-        twin = next((j for j in by_company.get(company, [])
-                     if similar_titles(j["title"], l["title"]) >= SAME_TITLE and same_level(j["title"], l["title"])
-                     and (place_key(j["location"]) == place_key(l["location"]) or "remote" in (j["mode"], l["mode"]))), None)
+    """Listings with the same title first, then a near title from another board joins the closest job. Two titles that one
+    board lists apart stay two jobs: the board itself says they are two openings."""
+    ordered = sorted(listings, key=lambda l: (l["description"] is None, l["source"] != "google_jobs"))
+    same = join([job_of(l) for l in ordered], lambda a, b: norm_title(a["title"]) == norm_title(b["title"]))
+    near = join(same, lambda a, b: similar_titles(a["title"], b["title"]) >= SAME_TITLE and same_level(a["title"], b["title"])
+                and not boards(a) & boards(b))
+    return [summarize(j) for j in near]
+
+
+def job_of(l):
+    return {"id": job_id(norm_company(l["company"]), l["title"], l["location"]), "title": l["title"], "company": l["company"],
+            "location": l["location"], "mode": l["mode"], "listings": [l]}
+
+
+def join(jobs, twins):
+    """Each job folds into the earlier one at its company and place that `twins` accepts with the closest title, or stays."""
+    out, by_company = [], {}
+    for job in jobs:
+        company = norm_company(job["company"])
+        found = [j for j in by_company.get(company, []) if same_place(j, job) and twins(j, job)]
+        twin = max(found, key=lambda j: similar_titles(j["title"], job["title"]), default=None)
         if twin:
-            twin["listings"].append(l)
+            twin["listings"] += job["listings"]
         else:
-            job = {"id": job_id(company, l["title"], l["location"]), "title": l["title"], "company": l["company"],
-                   "location": l["location"], "mode": l["mode"], "listings": [l]}
-            jobs.append(job)
+            out.append(job)
             by_company.setdefault(company, []).append(job)
-    return [summarize(j) for j in jobs]
+    return out
+
+
+def same_place(a, b):
+    return place_key(a["location"]) == place_key(b["location"]) or "remote" in (a["mode"], b["mode"])
+
+
+def boards(job):
+    return {l["source"] for l in job["listings"]}
 
 
 def job_id(company, title, location):
