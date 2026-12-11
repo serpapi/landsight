@@ -49,6 +49,23 @@ def test_a_board_that_failed_leaves_its_jobs_unchecked_not_gone(fresh_store, mon
     jobs, runs = {j["title"]: j for j in store.jobs(sid)}, store.runs(sid)
     assert not store.gone(jobs["AI Developer"], runs)
     assert store.gone(jobs["Data Engineer"], runs)
+    from landsight.app import payload
+    shown = {j["title"]: j for j in payload(sid)}
+    assert shown["AI Developer"]["unchecked"] and not shown["Data Engineer"]["unchecked"]
+
+
+def test_a_board_that_failed_doesnt_bring_back_a_job_already_gone(fresh_store, monkeypatch):
+    sid = store.new_search("engineer", "Austin", "us")
+    austin = {"location": "Austin, TX"}
+    found = lambda source, title: listing(source=source, title=title, company="Acme", location="Austin, TX", snippet="x", where=austin)
+    monkeypatch.setattr(pipeline, "search_all", lambda *a, **k: ([found("glassdoor", "AI Developer"), found("indeed", "Data Engineer")], []))
+    pipeline.run_search(sid)
+    monkeypatch.setattr(pipeline, "search_all", lambda *a, **k: ([found("indeed", "Data Engineer")], []))
+    pipeline.run_search(sid, fresh=True)
+    failed = [{"source": "Glassdoor", "ok": False, "count": 0, "unread": ["Austin, TX"]}]
+    monkeypatch.setattr(pipeline, "search_all", lambda *a, **k: ([found("indeed", "Data Engineer")], failed))
+    pipeline.run_search(sid, fresh=True)
+    assert store.gone({j["title"]: j for j in store.jobs(sid)}["AI Developer"], store.runs(sid))
 
 
 def test_a_refresh_keeps_the_ways_in_a_full_posting_lookup_found(fresh_store, monkeypatch):

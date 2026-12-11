@@ -92,6 +92,7 @@ class Skipped(Exception):
 
 
 SOURCES = [("Google Jobs", google_jobs), ("Indeed", indeed), ("Glassdoor", glassdoor)]
+LISTED_AS = {name: fetch.__name__ for name, fetch in SOURCES}
 
 
 def search_all(api, q, places, remote=False, pages=None, tick=lambda **kv: None):
@@ -112,10 +113,10 @@ def search_all(api, q, places, remote=False, pages=None, tick=lambda **kv: None)
                 skipped.append((where["location"], str(e)))
                 tick(**key, state="skipped", note=str(e))
             except SourceError as e:
-                failed.append(f"{where['location']}: {e}")
+                failed.append((where["location"], str(e)))
                 tick(**key, state="failed", note=str(e))
         ran = len(places) - len(skipped)
-        note = "; ".join(failed) or (skipped[0][1] if not ran else (f"not offered in {', '.join(p for p, _ in skipped)}" if skipped else ""))
+        note = "; ".join(f"{p}: {e}" for p, e in failed) or (skipped[0][1] if not ran else (f"not offered in {', '.join(p for p, _ in skipped)}" if skipped else ""))
         status.append({"source": name, "ok": None if not ran else (got > 0 or not failed), "count": got, "note": note,
-                       "calls": api.calls + api.cached - before})
+                       "calls": api.calls + api.cached - before, "unread": [p for p, _ in failed]})
     return listings, status

@@ -242,7 +242,7 @@ def payload(sid):
             "scores": s, "grade": g, "stage": tracked.get(j["id"]), "passed": passed.get(j["id"]),
             "reachable": score.in_reach(s["place"]), "market": markets[j["id"]], "text_tried": bool(j.get("text_tried")),
             "first_seen": j.get("first_seen"), "new": len(runs) > 1 and j.get("first_seen") == latest,
-            "gone": store.gone(j, runs), "last_seen": j.get("last_seen"), "history": past.get(j["id"]),
+            "gone": store.gone(j, runs), "unchecked": bool(runs and j.get("unchecked", 0) >= runs[-1]["t"]), "last_seen": j.get("last_seen"), "history": past.get(j["id"]),
         })
     return out
 

@@ -174,8 +174,8 @@ def runs(sid):
 
 
 def gone(job, runs):
-    """No board listed the job in the latest read of its search."""
-    return bool(runs and job.get("last_seen") and job["last_seen"] < runs[-1]["t"])
+    """No board listed the job in the latest read of its search, and every board that had listed it was read."""
+    return bool(runs and job.get("last_seen") and job["last_seen"] < runs[-1]["t"] and job.get("unchecked", 0) < runs[-1]["t"])
 
 
 def add_run(sid, t, new=None):

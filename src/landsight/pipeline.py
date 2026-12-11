@@ -9,7 +9,7 @@ from .grade import Grader
 from .merge import merge
 from .paths import llm_settings, lookup_limits, serpapi_key
 from .score import in_reach, place
-from .sources import SOURCES, search_all
+from .sources import LISTED_AS, SOURCES, search_all
 
 KEPT = ("description", "highlights", "board", "company_info", "glassdoor_id", "text_tried")
 
@@ -127,6 +127,10 @@ def run_search(sid, say=lambda **kv: None, fresh=False):
     seen = {x["id"] for x in jobs}
     last_run = (store.runs(sid) or [{"t": store.search(sid)["created"]}])[-1]["t"]
     unseen = [{**j, "last_seen": j.get("last_seen") or last_run, "first_seen": j.get("first_seen") or store.search(sid)["created"]} for i, j in before.items() if i not in seen]
+    unread = {LISTED_AS[b["source"]]: set(b["unread"]) for b in sources if b.get("unread")}
+    for j in unseen:
+        if not store.gone(j, store.runs(sid)) and any(l["source"] in unread and (not l.get("where") or l["where"]["location"] in unread[l["source"]]) for l in j["listings"]):
+            j["unchecked"] = now
     store.save_jobs(sid, jobs + unseen)
     store.add_run(sid, now, new=sum(1 for j in jobs if j["id"] not in before) if before else None)
     return {"jobs": len(jobs), "new": sum(1 for j in jobs if j["id"] not in before), "calls": a.calls, "cached": a.cached}
