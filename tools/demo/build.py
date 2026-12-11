@@ -67,7 +67,7 @@ class Market:
         b = p["boards"].get("google", {})
         lo_hi = p["pay"] and f"{money(p['pay'][0])}–{money(p['pay'][1])} {PERIOD[p['pay'][2]]}"
         return {"job_id": f"g{p['n']}", "title": b.get("title", p["title"]), "company_name": p["company"], "location": p["location"],
-                "via": "LinkedIn", "description": p["text"], "extensions": [f"{p['days']} days ago", *([lo_hi] if lo_hi else []), "Full-time"],
+                "via": "LinkedIn", "description": p["text"], "job_highlights": highlights(p["text"]), "extensions": [f"{p['days']} days ago", *([lo_hi] if lo_hi else []), "Full-time"],
                 "apply_options": self.apply_options(p), "share_link": f"https://www.google.com/search?ibp=htl;jobs#htivrt=jobs&htidocid=g{p['n']}",
                 "thumbnail": logo_url(p["company"])}
 
@@ -93,6 +93,21 @@ class Market:
                 "salary": p["pay"] and f"{money(p['pay'][0])} - {money(p['pay'][1])} ({'Employer' if est == 'employer' else 'Glassdoor'} est.)",
                 "days_since_posted": p["days"], "company_rating": c["rating"], "company_id": c["employer_id"], "easy_apply": b.get("easy_apply", False),
                 "sponsored": False, "skills": [], "thumbnail": logo_url(p["company"])}
+
+
+HIGHLIGHT = {"what you'll do": "Responsibilities", "responsibilities": "Responsibilities", "the work": "Responsibilities",
+             "requirements": "Qualifications", "nice to have": "Qualifications"}
+
+
+def highlights(text):
+    """Google Jobs' own summary of a posting: its bulleted sections, under Google's headings."""
+    out = {}
+    for block in text.split("\n\n"):
+        lines = block.splitlines()
+        title = HIGHLIGHT.get(lines[0].strip().lower()) if lines else None
+        if title:
+            out.setdefault(title, []).extend(l[2:] for l in lines[1:] if l.startswith("- "))
+    return [{"title": t, "items": items} for t, items in out.items()]
 
 
 def titles(p):
