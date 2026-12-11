@@ -15,19 +15,19 @@ TITLE_SYNONYMS = [(r"\bsr\b\.?", "senior"), (r"\bjr\b\.?", "junior"), (r"\beng\b
                   (r"\bmgr\b\.?", "manager"), (r"\bdev\b\.?", "developer"), (r"\bback[\s-]end\b", "backend"), (r"\bfront[\s-]end\b", "frontend"),
                   (r"\bfull[\s-]stack\b", "fullstack")]
 WORK_MODE = re.compile(r"\(?\b(remote|hybrid|on[\s-]?site|in[\s-]office)\b\)?", re.I)
+NOT_WORD = re.compile(r"[\W_\u0080-\u036f\u1e00-\u1eff]+")
 
 
 def norm_company(name):
-    s = COMPANY_NOISE.sub(" ", (name or "").lower())
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+    """Letters of other scripts are words (a Japanese name doesn't vanish); Latin beyond a-z separates, as job ids always had it."""
+    return NOT_WORD.sub(" ", COMPANY_NOISE.sub(" ", (name or "").lower())).strip()
 
 
 def norm_title(title):
     s = (title or "").lower()
     for pattern, word in TITLE_SYNONYMS:
         s = re.sub(pattern, word, s)
-    s = WORK_MODE.sub(" ", s)
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+    return NOT_WORD.sub(" ", WORK_MODE.sub(" ", s)).strip()
 
 
 def title_tokens(title):

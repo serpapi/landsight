@@ -1,20 +1,5 @@
-import pytest
-
 from landsight import pipeline, store
 from landsight.sources import listing
-
-
-@pytest.fixture
-def fresh_store(tmp_path, monkeypatch):
-    monkeypatch.setattr(store, "DB", tmp_path / "t.db")
-    monkeypatch.setattr(store, "HOME", tmp_path)
-    monkeypatch.setattr(store, "_db", None)
-    monkeypatch.setattr(pipeline, "api", lambda: type("A", (), {"calls": 0, "cached": 0, "board_age": 0})())
-    monkeypatch.setattr(pipeline.enrich, "employer_board", lambda j: {"status": "none"})
-    monkeypatch.setattr(pipeline.enrich, "full_text", lambda *a, **k: None)
-    monkeypatch.setattr(pipeline.enrich, "company", lambda *a, **k: None)
-    yield
-    store._db = None
 
 
 def boards(*titles):
@@ -50,3 +35,28 @@ def test_jobs_from_before_runs_were_recorded_still_show_as_gone(fresh_store, mon
     pipeline.run_search(sid, fresh=True)
     gone = {j["title"]: j for j in store.jobs(sid)}["Data Engineer"]
     assert gone["last_seen"] < store.runs(sid)[-1]["t"]
+
+
+def test_a_board_that_failed_leaves_its_jobs_unchecked_not_gone(fresh_store, monkeypatch):
+    sid = store.new_search("engineer", "Austin", "us")
+    austin = {"location": "Austin, TX"}
+    found = lambda source, title: listing(source=source, title=title, company="Acme", location="Austin, TX", snippet="x", where=austin)
+    monkeypatch.setattr(pipeline, "search_all", lambda *a, **k: ([found("glassdoor", "AI Developer"), found("indeed", "Data Engineer")], []))
+    pipeline.run_search(sid)
+    failed = [{"source": "Indeed", "ok": True, "count": 1}, {"source": "Glassdoor", "ok": False, "count": 0, "unread": ["Austin, TX"]}]
+    monkeypatch.setattr(pipeline, "search_all", lambda *a, **k: ([found("indeed", "Platform Engineer")], failed))
+    pipeline.run_search(sid, fresh=True)
+    jobs, runs = {j["title"]: j for j in store.jobs(sid)}, store.runs(sid)
+    assert not store.gone(jobs["AI Developer"], runs)
+    assert store.gone(jobs["Data Engineer"], runs)
+
+
+def test_a_refresh_keeps_the_ways_in_a_full_posting_lookup_found(fresh_store, monkeypatch):
+    careers = {"title": "Acme careers", "url": "https://acme.com/jobs/1", "kind": "direct"}
+    monkeypatch.setattr(pipeline.enrich, "full_text", lambda *a, **k: {"description": "full text", "highlights": [], "routes": [careers]})
+    sid = store.new_search("engineer", "Austin", "us")
+    monkeypatch.setattr(pipeline, "search_all", boards("Backend Engineer"))
+    pipeline.run_search(sid)
+    pipeline.run_search(sid, fresh=True)
+    job = store.jobs(sid)[0]
+    assert careers in job["routes"] and "google_jobs" in job["sources"]

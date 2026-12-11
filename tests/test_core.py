@@ -1,9 +1,11 @@
 from landsight.grade import Grader, about, industry_named, sentence_of, skill_years, snap, on_site, cv_evidence, settle, not_a_gate, cv_years, years_cover, eligible, gate_candidates, heading, level_of, must, quoted, verify
 from landsight.guard import clean
 from landsight.merge import merge
-from landsight.normalize import days_from_text, pay_from_range, pay_from_text, route_kind, same_level, work_mode
+from landsight.normalize import days_from_text, norm_company, norm_title, pay_from_range, pay_from_text, route_kind, same_level, work_mode
+from landsight.pipeline import reachable
+from landsight.places import expand
 from landsight.score import age, blocked, history, market, pay, place, total, wish_score
-from landsight.sources import listing
+from landsight.sources import indeed, listing
 
 
 def test_pay_text_and_ranges_become_yearly():
@@ -358,3 +360,34 @@ def test_a_level_needs_a_quote_that_says_one():
     posting = "Title: Backend Engineer\nWe want 5+ years of Go."
     assert level_of({"posting": "mid", "candidate": "senior", "posting_quote": "Backend Engineer"}, posting)["asked"] is None
     assert level_of({"posting": "senior", "candidate": "senior", "posting_quote": "5+ years of Go"}, posting)["asked"] == "senior"
+
+
+def test_postings_in_other_scripts_keep_their_own_ids():
+    a = listing(source="google_jobs", title="正看護師(病棟,日勤のみ)", company="医療法人社団 青葉会", location="新宿区, 東京都")
+    b = listing(source="google_jobs", title="正看護師/助産師", company="医療法人 桜病院", location="新宿区, 東京都")
+    assert len({j["id"] for j in merge([a, b])}) == 2
+    assert norm_title("Développeur Backend (Remote)") == "d veloppeur backend" and norm_company("Société Générale SA") == "soci t g n rale"
+
+
+def test_a_board_that_lists_two_openings_keeps_them_apart():
+    general = "Test Engineer, Early Career"
+    turrets = "Test Engineer - Turrets, Early Career"
+    jobs = merge([listing(source="glassdoor", source_id="1", title=general, company="Overture Science", location="Austin, TX"),
+                  listing(source="glassdoor", source_id="2", title=turrets, company="Overture Science", location="Austin, TX"),
+                  listing(source="google_jobs", title=turrets, company="Overture Science", location="Austin, TX", description="x")])
+    by = {j["title"]: sorted(l["source"] for l in j["listings"]) for j in jobs}
+    assert by == {turrets: ["glassdoor", "google_jobs"], general: ["glassdoor"]}
+
+
+def test_indeed_hybrid_work_is_hybrid():
+    class Indeed:
+        board_age = 0
+        def search(self, **params):
+            return {"jobs_results": [{"job_id": str(i), "title": "Software Engineer", "company_name": "Acme", "location": "Austin, TX", "remote_work": mode}
+                                     for i, mode in enumerate(["Hybrid work", "Remote"])]}
+    assert [l["mode"] for l in indeed(Indeed(), "engineer", expand(["Austin, Texas, United States"])[0])] == ["hybrid", "remote"]
+
+
+def test_with_no_city_and_no_remote_on_site_jobs_are_still_reachable():
+    onsite, remote = {"mode": "onsite", "location": "Austin, TX"}, {"mode": "remote", "location": ""}
+    assert reachable([onsite, remote], {"places": [], "remote_ok": False}) == [onsite]
