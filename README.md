@@ -69,9 +69,11 @@ A stronger model checked every claim on 112 postings graded by a local Qwen3 30B
 uv sync
 uv run pytest
 uv run landsight serve --port 8812
+uv run --with pillow python tools/demo/build.py ~/landsight-demo --grade          # the demo search, no SerpApi key needed
+LANDSIGHT_HOME=~/landsight-demo uv run landsight serve --port 8812
 uv run --with playwright --with pillow python tools/screenshots.py http://127.0.0.1:8812   # README images, from the demo search
 ```
 
-The README images are `tools/readme/layout.html` laid over real captures of the app. Edit the layout and run the last command without a URL to re-render them from the last captures.
+The demo is a made-up job market (`tools/demo/cast.py`): employers from games and films, plus invented companies, read by the real pipeline twice and graded by your model. The README images are `tools/readme/layout.html` laid over real captures of the app. Edit the layout and run the last command without a URL to re-render them from the last captures.
 
 MIT © SerpApi
