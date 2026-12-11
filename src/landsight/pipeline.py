@@ -42,6 +42,16 @@ def add_full_text(a, job, s):
     return True
 
 
+def keep_lookups(job, old):
+    """What lookups found outlives a refresh: their fields, and the apply links and sources none of the boards' listings gave."""
+    for k in KEPT:
+        if old.get(k) and not job.get(k):
+            job[k] = old[k]
+    listed = {r["url"] for l in old["listings"] for r in l["routes"]} | {r["url"] for r in job["routes"]}
+    job["routes"] += [r for r in old["routes"] if r["url"] not in listed]
+    job["sources"] = sorted(set(job["sources"]) | (set(old["sources"]) - {l["source"] for l in old["listings"]}))
+
+
 def run_search(sid, say=lambda **kv: None, fresh=False):
     """`fresh` re-reads the boards past their day cache and merges into what the search already has:
     known jobs keep what was looked up about them and when they were first seen."""
@@ -68,9 +78,8 @@ def run_search(sid, say=lambda **kv: None, fresh=False):
         old = before.get(j["id"])
         j["first_seen"] = (old.get("first_seen") or store.search(sid)["created"]) if old else now
         j["last_seen"] = now
-        for k in KEPT:
-            if old and old.get(k) and not j.get(k):
-                j[k] = old[k]
+        if old:
+            keep_lookups(j, old)
     profile, limits = store.profile(), lookup_limits()
     near = best_first(reachable(jobs, profile), profile)
 
