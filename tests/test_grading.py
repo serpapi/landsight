@@ -39,3 +39,13 @@ def test_the_connection_test_sends_a_real_request_and_says_what_failed(monkeypat
     ok = httpx.Response(200, json={"message": {"content": '{"ok": true}'}}, request=httpx.Request("POST", "http://x"))
     monkeypatch.setattr(grade.httpx, "post", lambda *a, **k: ok)
     assert check(DOWN)[0] is True
+
+
+def test_the_model_test_tries_what_grading_will_use(monkeypatch):
+    from landsight import app
+    tried = []
+    monkeypatch.setattr(app, "check", lambda s: tried.append(s) or (True, "ok"))
+    monkeypatch.setattr(app, "config", lambda: {"ollama_model": "saved"})
+    monkeypatch.setenv("OLLAMA_HOST", "127.0.0.1:9")
+    app.test_llm({"llm_provider": "ollama", "ollama_url": "http://typed:1", "anthropic_key": " "})
+    assert (tried[0]["provider"], tried[0]["ollama_url"], tried[0]["ollama_model"]) == ("ollama", "http://127.0.0.1:9", "saved")

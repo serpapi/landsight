@@ -23,8 +23,8 @@ from jinja2.utils import htmlsafe_json_dumps
 
 from . import enrich, pipeline, places, score, store
 from .api import SourceError
-from .grade import readiness
-from .paths import CACHE, CONFIG, llm_settings, lookup_limits, save_config, serpapi_key
+from .grade import CantGrade, check, readiness
+from .paths import CACHE, CONFIG, config, llm_settings, lookup_limits, save_config, serpapi_key
 
 HERE = Path(__file__).parent
 USER_AGENT = f"landsight/{version('landsight')} (+https://github.com/serpapi/landsight)"
@@ -298,7 +298,7 @@ def start_grading(sid, limit=None, fetch=True):
             r = pipeline.grade_search(sid, say, limit=limit, fetch_text=fetch)
             grading[sid].update(state="done", failed=r["failed"], graded=r["graded"], ended=time.time())
         except Exception as e:
-            grading[sid].update(state="error", error=f"{type(e).__name__}: {e}")
+            grading[sid].update(state="error", error=str(e) if isinstance(e, CantGrade) else f"{type(e).__name__}: {e}")
 
     pool.submit(work)
     return grading[sid]
@@ -519,6 +519,14 @@ def save_setup(serpapi_key: str = Form(""), llm_provider: str = Form("anthropic"
     account_cache.clear()
     ready_cache.clear()
     return RedirectResponse("/setup?saved=1", status_code=303)
+
+
+@app.post("/api/llm/test")
+def test_llm(body: dict = Body({})):
+    """What grading would use once the setup form is saved, environment variables still winning, tried with one small real request."""
+    typed = {k: str(v).strip() for k, v in body.items() if k in ("llm_provider", "anthropic_key", "anthropic_model", "ollama_url", "ollama_model") and str(v).strip()}
+    ok, message = check(llm_settings({**config(), **typed}))
+    return {"ok": ok, "message": message}
 
 
 def serve(host="127.0.0.1", port=8812, open_browser=True):

@@ -39,9 +39,9 @@ def lookup_limits():
     return {"full_text": int(c.get("full_text_limit", 25)), "companies": int(c.get("company_limit", 30)), "auto_grade": int(c.get("auto_grade", 60))}
 
 
-def llm_settings():
-    """Which model grades listings: Anthropic with a key, or a local Ollama."""
-    c = config()
+def llm_settings(c=None):
+    """Which model grades listings: Anthropic with a key, or a local Ollama. `c` is the saved config, or what the setup form would save."""
+    c = config() if c is None else c
     return {
         "provider": os.environ.get("LANDSIGHT_LLM") or c.get("llm_provider") or ("anthropic" if os.environ.get("ANTHROPIC_API_KEY") or c.get("anthropic_key") else "ollama"),
         "anthropic_key": os.environ.get("ANTHROPIC_API_KEY") or c.get("anthropic_key"),

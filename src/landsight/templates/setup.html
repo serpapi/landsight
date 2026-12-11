@@ -31,10 +31,29 @@
           <div><b>Ollama, on your machine</b><p class="hint" style="margin:2px 0 0">Free, and your CV stays on the machine that runs Ollama. A 30B model grades well enough to check; smaller ones grade coarser.</p>
             <div class="sub"><label class="field"><span>URL</span><input class="input" name="ollama_url" value="{{ llm.ollama_url }}"></label>
               <label class="field"><span>Model</span><input class="input" name="ollama_model" value="{{ llm.ollama_model }}"></label></div></div></label>
+        <p class="tested"><button type="button" class="ghost" id="testModel">Test the model</button><span class="hint" id="tested">One small request with what's typed above, saved or not. A local model may take a minute to load the first time.</span></p>
         <label class="field" style="max-width:260px"><span>Grade automatically after a search</span><input class="input" type="number" min="0" name="auto_grade" value="{{ limits.auto_grade }}"></label>
         <p class="hint">The best matches, this many, as soon as the search is done. 0 waits for you. Grade more from the matches page.</p>
       </section>
     </div>
   </form>
 </main>
+<script>
+document.getElementById("testModel").addEventListener("click", async e => {
+  const f = e.target.form, out = document.getElementById("tested"), v = n => f.elements[n].value;
+  e.target.disabled = true;
+  out.className = "hint";
+  out.textContent = "Asking the model…";
+  try {
+    const r = await (await fetch("/api/llm/test", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(
+      {llm_provider: v("llm_provider"), anthropic_key: v("anthropic_key"), anthropic_model: v("anthropic_model"), ollama_url: v("ollama_url"), ollama_model: v("ollama_model")})})).json();
+    out.className = r.ok ? "good" : "bad";
+    out.textContent = r.message;
+  } catch (err) {
+    out.className = "bad";
+    out.textContent = `The app didn't answer: ${err}`;
+  }
+  e.target.disabled = false;
+});
+</script>
 {% endblock %}

@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from . import enrich, places, score, store
 from .api import Api, SourceError
-from .grade import Grader
+from .grade import CantGrade, Grader, readiness, trouble
 from .merge import merge
 from .paths import llm_settings, lookup_limits, serpapi_key
 from .score import in_reach, place
@@ -156,8 +156,12 @@ def best_first(jobs, profile):
 def grade_search(sid, say=lambda **kv: None, limit=None, fetch_text=True):
     profile = store.profile()
     if not profile["cv_text"].strip():
-        raise RuntimeError("Add your CV on the profile page first.")
-    grader = Grader(llm_settings())
+        raise CantGrade("Add your CV on the profile page first.")
+    settings = llm_settings()
+    ready, why = readiness(settings)
+    if not ready:
+        raise CantGrade(why)
+    grader = Grader(settings)
     key = store.grade_key(profile)
     a = api() if fetch_text and serpapi_key() else None
     todo = to_grade(sid, profile, bool(a))
@@ -167,9 +171,11 @@ def grade_search(sid, say=lambda **kv: None, limit=None, fetch_text=True):
     found = {"tried": 0, "found": 0}
     say(stage="grade", done=0, total=len(todo), note=f"Grading {len(todo)} listings with {grader.name}")
     wishes = [{"id": w["id"], "text": w["text"], "kind": w["kind"]} for w in profile["wishes"] if w["kind"] != "off"]
-    failed, reading = [], {}
+    failed, stopped, done, reading = [], [], [], {}
 
     def one(j):
+        if stopped:
+            return
         reading[j["id"]] = f"{j['title']} at {j['company']}"
         say(reading=list(reading.values()), reading_ids=list(reading))
         try:
@@ -183,8 +189,13 @@ def grade_search(sid, say=lambda **kv: None, limit=None, fetch_text=True):
                 if j["id"] in graded and not j.get("description"):
                     return
             store.save_grade(j["id"], key, grader.grade(j, profile["cv_text"], wishes, profile.get("eligibility")))
+            done.append(j["id"])
         except Exception as e:
-            failed.append(f"{j['company']}: {type(e).__name__}: {e}")
+            why = trouble(e, settings)
+            if why:
+                stopped.append(why)
+            else:
+                failed.append(f"{j['company']}: {type(e).__name__}: {e}")
         finally:
             reading.pop(j["id"], None)
             say(reading=list(reading.values()), reading_ids=list(reading), last=f"{j['title']} at {j['company']}")
@@ -195,4 +206,6 @@ def grade_search(sid, say=lambda **kv: None, limit=None, fetch_text=True):
             say(done=i, found=dict(found), note=f"Grading {len(todo)} listings with {grader.name}" + (f"; full postings found for {found['found']} of {found['tried']} snippets" if found["tried"] else ""))
     if a and a.calls:
         store.update_search(sid, calls=(store.search(sid)["calls"] or 0) + a.calls)
-    return {"graded": len(todo) - len(failed), "failed": failed, **found}
+    if stopped:
+        raise CantGrade(f"{stopped[0]} Graded {len(done)} of {len(todo)} before it stopped.")
+    return {"graded": len(done), "failed": failed, **found}

@@ -53,7 +53,10 @@ def search(args):
         raise SystemExit(str(e))
     store.update_search(sid, state="done", stage="done", calls=r["calls"], cached=r["cached"], note=f"{r['jobs']} jobs")
     if args.grade:
-        g = pipeline.grade_search(sid, say)
+        try:
+            g = pipeline.grade_search(sid, say)
+        except pipeline.CantGrade as e:
+            g = {"failed": [str(e)]}
         for f in g["failed"]:
             print("  not graded:", f)
     p = store.profile()
@@ -87,8 +90,10 @@ def refresh(args):
         store.update_search(s["id"], calls=(s["calls"] or 0) + r["calls"])
         line = f"{s['q']}, {s['location'] or 'anywhere'}: {r['new']} new of {r['jobs']}, {r['calls']} searches"
         if args.grade and r["new"]:
-            g = pipeline.grade_search(s["id"])
-            line += f", {g['graded']} graded"
+            try:
+                line += f", {pipeline.grade_search(s['id'])['graded']} graded"
+            except pipeline.CantGrade as e:
+                line += f", not graded: {e}"
         print(line)
 
 

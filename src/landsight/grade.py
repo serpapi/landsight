@@ -235,6 +235,48 @@ def readiness(settings):
     return True, None
 
 
+PING = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"], "additionalProperties": False}
+
+
+def check(settings):
+    """One small real request, so a stopped server, a refused key or a model that won't load shows up before grading."""
+    ready, why = readiness(settings)
+    if not ready:
+        return False, why
+    grader, t = Grader(settings), time.time()
+    try:
+        grader.ask("Is this a test?", "Answer ok: true.", system="Answer in JSON.", schema=PING)
+    except Exception as e:
+        return False, trouble(e, settings) or f"{type(e).__name__}: {e}"
+    where = f" at {settings['ollama_url']}" if settings["provider"] == "ollama" else ""
+    return True, f"{grader.name}{where} answered in {time.time() - t:.1f} s."
+
+
+def trouble(e, settings):
+    """What to fix when `e` means the model can't grade anything right now; None when only one posting failed."""
+    import anthropic
+    url = settings.get("ollama_url", "").rstrip("/")
+    if isinstance(e, httpx.ConnectError):
+        return f"No Ollama answering at {url}. Start it, or point the URL at one."
+    if isinstance(e, httpx.HTTPStatusError):
+        try:
+            why = e.response.json().get("error")
+        except ValueError:
+            why = None
+        return f"Ollama at {url} answered {e.response.status_code}: {why or e.response.reason_phrase}."
+    if isinstance(e, anthropic.APIConnectionError) and not isinstance(e, anthropic.APITimeoutError):
+        return f"Can't reach the Anthropic API: {e}"
+    if isinstance(e, (anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.NotFoundError)) \
+            or isinstance(e, anthropic.BadRequestError) and "credit balance" in str(e):
+        why = (e.body.get("error") or {}).get("message") if isinstance(e.body, dict) else None
+        return f"Anthropic refused the request ({e.status_code}): {why or e}"
+    return None
+
+
+class CantGrade(RuntimeError):
+    """Nothing can be graded until this is fixed; the message says what to do."""
+
+
 CONFIRM = """You check one sentence from a job posting against what a candidate says about where and how they can work.
 Answer rules_out only if the sentence, read literally, makes it impossible for this candidate to take the job as they describe themselves.
 Answer does_not if the sentence asks nothing the candidate fails. Answer unclear if the candidate's words don't settle it.
