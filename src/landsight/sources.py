@@ -52,7 +52,7 @@ def indeed(api, q, where, remote=False, pages=None, page=lambda n, got: None):
         routes = [{"title": "Indeed", "url": j.get("link"), "kind": "board"}]
         out.append(listing(
             source="indeed", source_id=j.get("job_id"), title=j.get("title"), company=j.get("company_name"),
-            location=j.get("location"), mode="remote" if remote else work_mode(j.get("location"), j.get("title"), j.get("remote_work") and "remote"),
+            location=j.get("location"), mode="remote" if remote else work_mode(j.get("location"), j.get("title"), j.get("remote_work")),
             pay=pay_from_range(j.get("salary_range"), "Indeed", text=j.get("salary")),
             days=days_since(j.get("posted_date")) if j.get("posted_date") else days_from_text(j.get("posted_at")),
             description=j.get("description") or None, snippet=j.get("snippet"), routes=routes, link=j.get("link"),
