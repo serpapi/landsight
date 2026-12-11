@@ -240,7 +240,7 @@ def payload(sid):
             "easy_apply": j["easy_apply"], "logo": logo_url(j), "thin": not j.get("description"), "skills": j.get("skills", [])[:12],
             "snippet": (j.get("description") or j.get("snippet") or "")[:600], "glassdoor_id": j.get("glassdoor_id"),
             "scores": s, "grade": g, "stage": tracked.get(j["id"]), "passed": passed.get(j["id"]),
-            "reachable": (s["place"] or 0) >= 5, "market": markets[j["id"]], "text_tried": bool(j.get("text_tried")),
+            "reachable": score.in_reach(s["place"]), "market": markets[j["id"]], "text_tried": bool(j.get("text_tried")),
             "first_seen": j.get("first_seen"), "new": len(runs) > 1 and j.get("first_seen") == latest,
             "gone": store.gone(j, runs), "last_seen": j.get("last_seen"), "history": past.get(j["id"]),
         })

@@ -48,6 +48,11 @@ def place(job, profile):
     return 1.0
 
 
+def in_reach(place_score):
+    """A place that is unknown (no cities given, or no location on the listing) doesn't rule a job out."""
+    return place_score is None or place_score >= 5
+
+
 def rating(job):
     """Glassdoor first (the company lookup, then the listing), Indeed's own rating otherwise."""
     if job.get("company_info") and job["company_info"].get("rating"):

@@ -8,7 +8,7 @@ from .api import Api, SourceError
 from .grade import Grader
 from .merge import merge
 from .paths import llm_settings, lookup_limits, serpapi_key
-from .score import place
+from .score import in_reach, place
 from .sources import SOURCES, search_all
 
 KEPT = ("description", "highlights", "board", "company_info", "glassdoor_id", "text_tried")
@@ -27,9 +27,7 @@ def api():
 
 def reachable(jobs, profile):
     """Listings the user could take, by place. Paid lookups are spent only on these."""
-    if not profile.get("places") and profile.get("remote_ok", True):
-        return jobs
-    return [j for j in jobs if (place(j, profile) or 0) >= 5]
+    return [j for j in jobs if in_reach(place(j, profile))]
 
 
 def add_full_text(a, job, s):
