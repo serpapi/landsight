@@ -18,9 +18,9 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "tools" / "readme" / "build"
 OUT = ROOT / "docs" / "img"
-HERO = "0112f274dc80"
-POSTING = "b4527674f0c4"
-BLOCKED = "8acfbd1877e1"
+HERO = "4bb8728889f5"
+POSTING = "5674b4725c58"
+BLOCKED = "db40fe8b2891"
 NO_SCROLLBARS = "addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>::-webkit-scrollbar{display:none} .panel{scrollbar-width:none}</style>'))"
 
 

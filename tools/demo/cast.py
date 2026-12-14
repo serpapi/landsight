@@ -1,5 +1,6 @@
-"""The demo's job market: fictional employers whose names nod, altered, to games and films, each posting written to show one thing landsight
-does, and plain made-up companies around them. Every board's view of a posting is built here in that board's own shape."""
+"""The demo's job market: fictional employers whose names nod, altered, to games and films, each posting written to show
+one thing landsight does, and plain made-up companies around them. Every board's view of a posting is built here in that
+board's own shape."""
 
 import random
 
