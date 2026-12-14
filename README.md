@@ -1,6 +1,6 @@
 # landsight
 
-Search Google Jobs, Indeed and Glassdoor at once, and grade every posting against your CV and the things you want from a job. Open source, runs on your machine with your own [SerpApi](https://serpapi.com) key, and built on SerpApi's [Google Jobs](https://serpapi.com/google-jobs-api), [Indeed Jobs](https://serpapi.com/indeed-jobs-api) and [Glassdoor Jobs](https://serpapi.com/glassdoor-jobs-api) APIs.
+An open-source AI job search tool: search Google Jobs, Indeed and Glassdoor at once, and grade every posting against your CV and the things you want from a job. It runs on your machine with your own [SerpApi](https://serpapi.com) key, and built on SerpApi's [Google Jobs](https://serpapi.com/google-jobs-api), [Indeed Jobs](https://serpapi.com/indeed-jobs-api) and [Glassdoor Jobs](https://serpapi.com/glassdoor-jobs-api) APIs.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.webp">
@@ -71,7 +71,7 @@ A stronger model checked every claim on 112 postings graded by a local Qwen3 30B
 
 [How it works](docs/how-it-works.md) has what each step costs, how the score is made, and every check.
 
-## Built on SerpApi
+## Built on the Google Jobs, Indeed Jobs and Glassdoor Jobs APIs
 
 | Engine | What landsight uses it for |
 |---|---|
