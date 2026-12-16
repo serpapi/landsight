@@ -2,6 +2,8 @@
 
 An open-source AI job search tool: search Google Jobs, Indeed and Glassdoor at once, and grade every posting against your CV and the things you want from a job. It runs on your machine with your own [SerpApi](https://serpapi.com) key, and is built on SerpApi's [Google Jobs](https://serpapi.com/google-jobs-api), [Indeed Jobs](https://serpapi.com/indeed-jobs-api) and [Glassdoor Jobs](https://serpapi.com/glassdoor-jobs-api) APIs.
 
+The [introduction on the SerpApi blog](https://serpapi.com/blog/introducing-landsight-open-source-ai-job-search-tool/) shows a search end to end and how accurate the grading is.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.webp">
   <img src="docs/img/banner-light.webp" alt="Your best fits, without drowning in 151 postings across 3 job boards. One search for backend engineers in Austin, in a made-up job market, read from Google Jobs, Indeed and Glassdoor and graded against one CV. Go or Python on the backend, a green flag: 55 postings say yes, on 'Build and run the Go services behind card and ACH payments.' Fintech or developer tools, a bonus: 16 score higher, on 'Pawsaq is Los Sanctos's stock exchange.' Tobacco or weapons, a dealbreaker: 2 hidden, at Ammu-Notion and Red Apricot, on 'Ammu-Notion sells firearms, ammunition and accessories online in forty states.' No contract work: 2 hidden, on 'This is a 1099 independent contractor position'. At most 3 days in an office: 2 hidden, on 'In the office five days a week; our regional manager believes in face time.' A $170K target: 22 of 74 jobs with pay meet it; Overture Science's test orchestration job, a match at 89, pays $180K to $220K.">
