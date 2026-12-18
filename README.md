@@ -11,6 +11,8 @@ The [introduction on the SerpApi blog](https://serpapi.com/blog/introducing-land
 
 ## Quick start
 
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed:
+
 ```sh
 uv tool install git+https://github.com/serpapi/landsight
 landsight
