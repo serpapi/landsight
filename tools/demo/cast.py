@@ -1,5 +1,5 @@
 """The demo's job market: fictional employers whose names nod, altered, to games and films, each posting written to show
-one thing landsight does, and plain made-up companies around them. Every board's view of a posting is built here in that
+one thing landsight does, and plain made-up companies around them, some listed on LinkedIn too. Every board's view of a posting is built here in that
 board's own shape."""
 
 import random
@@ -436,3 +436,27 @@ def filler(seed=7, n=64):
 
 
 NEW_AT_REFRESH = 3
+
+
+# ---- LinkedIn: some of the same jobs, with no text or pay until a posting is opened, and some no other board has ----
+
+LINKEDIN_STARS = {("Overture Science", "Senior Backend Engineer, Test Orchestration"), ("Maize Bank", "Senior Backend Engineer, Payments"),
+                  ("Monster Moe's Truck and Tow", "Backend Engineer (Contract), Dispatch Systems"), ("Pawsaq", "Backend Engineer, Market Data"),
+                  ("Twinkle", "Android Engineer"), ("Michael Spott Paper Company", "Founding Engineer")}
+
+
+def on_linkedin(stars, rest, seed=11, only=10):
+    """Adds LinkedIn to some postings, with its own random draws so the rest of the market stays as it was, and returns
+    the jobs only LinkedIn lists."""
+    rnd = random.Random(seed)
+    for p in stars:
+        if (p["company"], p["title"]) in LINKEDIN_STARS:
+            p["boards"]["linkedin"] = {}
+    for p in rest:
+        if rnd.random() < 0.35:
+            p["boards"]["linkedin"] = {"salary": rnd.random() < 0.2, "easy_apply": rnd.random() < 0.15}
+    taken = {(p["company"], p["title"]) for p in rest}
+    extra = [p for p in filler(seed=seed, n=40) if (p["company"], p["title"]) not in taken and p["location"] == AUSTIN][:only]
+    for p in extra:
+        p["boards"] = {"linkedin": {"salary": rnd.random() < 0.2, "easy_apply": rnd.random() < 0.15}}
+    return extra

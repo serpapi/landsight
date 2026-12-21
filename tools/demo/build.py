@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import time
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -27,6 +28,14 @@ def slug(name):
     return "".join(c for c in name.lower() if c.isalnum())
 
 
+def linkedin_id(p):
+    return str(4100000000 + p["n"])
+
+
+def linkedin_link(p):
+    return f"https://www.linkedin.com/jobs/view/{linkedin_id(p)}"
+
+
 def logo_url(company):
     return f"https://logos.landsight-demo.invalid/{slug(company)}.png"
 
@@ -36,6 +45,7 @@ def money(n):
 
 
 PERIOD = {"year": "a year", "hour": "an hour", "month": "a month"}
+SHORT = {"year": "/yr", "hour": "/hr", "month": "/mo"}
 
 
 class Market:
@@ -61,7 +71,7 @@ class Market:
             own = {"title": p["company"], "link": f"https://boards.greenhouse.io/{board}/jobs/{4000 + p['n']}"}
         else:
             own = {"title": p["company"], "link": f"https://careers.{slug(p['company'])}.example/jobs/{p['n']}"}
-        return [own, {"title": "LinkedIn", "link": f"https://www.linkedin.com/jobs/view/{900000 + p['n']}"}]
+        return [own, {"title": "LinkedIn", "link": linkedin_link(p)}]
 
     def google(self, p):
         b = p["boards"].get("google", {})
@@ -93,6 +103,20 @@ class Market:
                 "salary": p["pay"] and f"{money(p['pay'][0])} - {money(p['pay'][1])} ({'Employer' if est == 'employer' else 'Glassdoor'} est.)",
                 "days_since_posted": p["days"], "company_rating": c["rating"], "company_id": c["employer_id"], "easy_apply": b.get("easy_apply", False),
                 "sponsored": False, "skills": [], "thumbnail": logo_url(p["company"])}
+
+    def linkedin(self, p):
+        b = p["boards"]["linkedin"]
+        return {"job_id": linkedin_id(p), "title": b.get("title", p["title"]), "company_name": p["company"],
+                "location": "United States" if p["location"] == "Anywhere" else p["location"], "link": linkedin_link(p),
+                "posted_date": (date.fromtimestamp(time.time()) - timedelta(days=p["days"])).isoformat(), "thumbnail": logo_url(p["company"])}
+
+    def linkedin_posting(self, p):
+        b, c = p["boards"]["linkedin"], self.company(p["company"])
+        pay = b.get("salary") and p["pay"] and f"{money(p['pay'][0])}{SHORT[p['pay'][2]]} - {money(p['pay'][1])}{SHORT[p['pay'][2]]}"
+        criteria = [("Seniority level", "Not Applicable"), ("Employment type", "Contract" if "contract" in p["title"].lower() else "Full-time"),
+                    ("Industries", c["industry"])]
+        return {**self.linkedin(p), "description": p["text"], "easy_apply": b.get("easy_apply", False), **({"salary": pay} if pay else {}),
+                "job_criteria": [{"name": n, "value": v} for n, v in criteria if v]}
 
 
 HIGHLIGHT = {"what you'll do": "Responsibilities", "responsibilities": "Responsibilities", "the work": "Responsibilities",
@@ -127,9 +151,6 @@ class FakeApi:
         return {"jobs_results": chunk, "serpapi_pagination": {"next_page_token": f"p{page + 1}"} if more else {}}
 
     def search(self, max_age=None, **params):
-        if params["engine"] == "linkedin_jobs":
-            from landsight.sources import Skipped
-            raise Skipped("the made-up market has no LinkedIn listings")
         self.calls += 1
         m, engine, q = self.market, params["engine"], params.get("q", "")
         on = lambda board: [p for p in m.postings if board in p["boards"]]
@@ -143,6 +164,13 @@ class FakeApi:
             return {"jobs_results": [m.indeed(p) for p in on("indeed")]}
         if engine == "glassdoor_jobs":
             return self.pages([m.glassdoor(p) for p in on("glassdoor")], 30, params)
+        if engine == "linkedin_jobs":
+            records, start = [m.linkedin(p) for p in on("linkedin")], int(params.get("start", 0))
+            end = 60 if start == 0 else start + 10
+            return {"jobs_results": records[start:end], "serpapi_pagination": {"next": "https://serpapi.com/search.json"} if len(records) > end else {}}
+        if engine == "linkedin_jobs_listing":
+            hit = next((p for p in m.postings if linkedin_id(p) == params["job_id"]), None)
+            return {"job_result": m.linkedin_posting(hit)} if hit else {}
         if engine == "glassdoor_companies":
             c = m.company(q) if any(p["company"] == q for p in m.postings) else None
             if not c or c["rating"] is None:
@@ -186,15 +214,16 @@ def main():
     os.environ["LANDSIGHT_HOME"] = str(home)
     sys.path.insert(0, str(Path(__file__).parent))
 
-    from cast import FUNNEL, GONE_AFTER_FIRST_READ, NEW_AT_REFRESH, PAST_APPLICATIONS, STARS, filler
+    from cast import FUNNEL, GONE_AFTER_FIRST_READ, NEW_AT_REFRESH, PAST_APPLICATIONS, STARS, filler, on_linkedin
     from landsight import enrich, pipeline, places, store
     from landsight.paths import CACHE, save_config
 
     save_config(llm_provider="ollama", ollama_url=args.ollama_url, full_text_limit=40, company_limit=60, auto_grade=0)
     rest = filler()
-    first = STARS + rest[:-NEW_AT_REFRESH]
-    second = [p for p in STARS if (p["company"], p["title"]) not in GONE_AFTER_FIRST_READ] + rest
-    market = Market(STARS + rest)
+    linkedin_only = on_linkedin(STARS, rest)
+    first = STARS + rest[:-NEW_AT_REFRESH] + linkedin_only
+    second = [p for p in STARS if (p["company"], p["title"]) not in GONE_AFTER_FIRST_READ] + rest + linkedin_only
+    market = Market(STARS + rest + linkedin_only)
     draw_logos(market.postings, CACHE)
 
     store.save_profile(cv_text=(ROOT / "examples" / "sample-cv.md").read_text(), cv_name="sample-cv.md",

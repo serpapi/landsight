@@ -41,7 +41,8 @@ def open_card(page, jid, tab=None):
 
 def captures(base):
     """name: (viewport width, steps that leave the page ready and return what to crop, or None for the whole page)."""
-    def hero(p):
+    def screen(p):
+        p.set_viewport_size({"width": 1600, "height": 1250})
         p.goto(f"{base}/s/1"); settle(p); open_card(p, HERO)
 
     def card(p):
@@ -112,7 +113,7 @@ def captures(base):
         p.goto(f"{base}/funnel"); settle(p)
         return p.locator(".fstats")
 
-    return {"hero": (1600, hero), "card": (1600, card), "gates": (1600, gates), "quotes": (1600, quotes),
+    return {"screen": (1600, screen), "card": (1600, card), "gates": (1600, gates), "quotes": (1600, quotes),
             "pay": (1600, pay), "tune": (1600, tune), "funnel": (760, funnel), "flags": (1400, flags), "work": (1400, work),
             "cv": (1400, cv), "results": (1600, results), "sight": (1600, sight)}
 

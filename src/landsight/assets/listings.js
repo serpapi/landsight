@@ -21,6 +21,7 @@ const PRESENT = ["watching", "open", "drafted"];
 const ago = t => { const d = Math.round((Date.now() / 1000 - t) / 86400); return d < 1 ? "today" : d < 14 ? `${d}d ago` : `${Math.round(d / 7)}w ago`; };
 const WAY = {found: "On their own board", direct: "Direct link", easy: "Easy apply", board: "Via a job board", not_matched: "Not on their board", aggregator: "Via an aggregator"};
 const SOURCE = {google_jobs: "Google Jobs", indeed: "Indeed", glassdoor: "Glassdoor", linkedin: "LinkedIn"};
+const listed = xs => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs.join("");
 const REASONS = [["pay", "Pay"], ["place", "Place"], ["fit", "Stack"], ["level", "Level"], ["company", "Company"], ["none", "Just no"]];
 const FILTERS = [...(RUNS.length > 1 ? [["new", "New"]] : []), ["remote", "Remote"], ["pay", "Has pay"], ["graded", "Graded"], ["direct", "Direct way in"], ["tracked", "In funnel"]];
 const SORTS = [["score", "Best match"], ["pay", "Pay"], ["rating", "Rating"], ["age", "Newest"]];
@@ -501,7 +502,7 @@ function renderDetail() {
   ].join("");
   const body = {match: () => tabMatch(j, e), posting: () => tabPosting(j, d), company: () => tabCompany(j, d), ways: () => tabWays(j, d)}[S.tab]();
   box.innerHTML = `<button class="closex" data-close="1" aria-label="Close">×</button>
-    <div class="ph-head"><div class="ph-top">${logo(j)}<div class="who"><b>${esc(brand(j.company))}</b><span>${esc(j.mode === "remote" ? "Remote" : j.location || "Place unknown")} · ${j.days == null ? "date unknown" : j.days === 0 ? "posted today" : `posted ${j.days} days ago`} · found on ${j.sources.map(s => SOURCE[s] || s).join(" and ")}</span></div>${ring(t)}</div>
+    <div class="ph-head"><div class="ph-top">${logo(j)}<div class="who"><b>${esc(brand(j.company))}</b><span>${esc(j.mode === "remote" ? "Remote" : j.location || "Place unknown")} · ${j.days == null ? "date unknown" : j.days === 0 ? "posted today" : `posted ${j.days} days ago`} · found on ${listed(j.sources.map(s => SOURCE[s] || s))}</span></div>${ring(t)}</div>
       <h2>${esc(j.title)}</h2>
       <p class="verdict">${e.fails.length ? `<b class="bad">Hidden: ${esc(e.fails.join(", "))}.</b>` : `<b>${verdict(j, t)}.</b>`} ${j.grade ? esc(j.grade.summary) : "Skills, flags and level count as unknown until it's graded."}</p>
       <div class="facts">${facts}</div>

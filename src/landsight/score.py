@@ -140,7 +140,7 @@ def blocked(job, s, profile, grade=None, musts=("place",)):
     """Reasons a listing is hidden: a must below 5, pay under the floor, a never-wish that hits, a hidden company."""
     why = [k for k in musts if k != "eligible" and s.get(k) is not None and s[k] < 5]
     if "eligible" in musts and grade and grade.get("eligible") == "blocked":
-        why.append("dealbreaker: " + ", ".join(g["demand"] for g in grade["gates"] if g["fits"] == "no"))
+        why.append("dealbreaker: " + ", ".join(dict.fromkeys(g["demand"] for g in grade["gates"] if g["fits"] == "no")))
     if profile.get("pay_floor") and job.get("pay") and job["pay"]["max"] < profile["pay_floor"]:
         why.append("pay under your floor")
     for w in profile.get("wishes", []):

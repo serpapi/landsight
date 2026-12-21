@@ -146,6 +146,8 @@ def test_gates_are_checked_and_decide_eligibility():
     g = verify(raw, "", posting, set(), ["Title: Engineer", "Company: Acme", "Location: Austin"])
     assert [x["kind"] for x in g["gates"]] == ["authorization", "onsite"] and g["dropped"] == 3 and g["eligible"] == "blocked"
     assert eligible([]) == "not stated" and eligible([{"fits": "unclear"}]) == "unclear"
+    twice = {"eligible": "blocked", "wishes": {}, "gates": [{"demand": "contract work", "fits": "no"}, {"demand": "contract work", "fits": "no"}]}
+    assert blocked({"company": "Acme"}, {}, {}, twice, ("eligible",)) == ["dealbreaker: contract work"]
 
 
 def test_the_profile_settles_sponsorship_and_industry_is_no_gate():

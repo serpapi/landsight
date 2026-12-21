@@ -22,8 +22,19 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Instru
 @media (prefers-color-scheme: dark) { .light { display: none !important; } .dark { display: block !important; } }
 section { width: 1600px; background: var(--bg); position: relative; overflow: hidden; }
 
+/* screen: the app itself, first */
+#screen { padding: 76px 90px 0; }
+#screen h1 { margin: 30px 0 0; font-size: 62px; line-height: 1.06; font-weight: 700; letter-spacing: -0.035em; max-width: 1250px; }
+.counts { margin: 26px 0 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.counts span { font-size: 22px; font-weight: 600; color: var(--ink2); background: var(--card); padding: 8px 16px; border-radius: 10px; box-shadow: 0 0 0 1.5px var(--line); }
+.counts b { font: 500 22px "IBM Plex Mono", monospace; color: var(--ink); margin-right: 8px; letter-spacing: -0.03em; }
+.counts .to { background: none; box-shadow: none; padding: 8px 4px; color: var(--muted); }
+.shot { margin-top: 48px; height: 1000px; border-radius: 24px 24px 0 0; background: var(--stage); padding: 44px 44px 0; overflow: hidden; }
+.shot img { display: block; width: 100%; border-radius: 16px 16px 0 0; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -28px var(--shadow); }
+
 /* banner: what you write down, what it did */
 #banner { padding: 76px 90px 70px; }
+#banner h1 { margin-top: 0; }
 .mark { display: flex; align-items: center; gap: 16px; font-weight: 700; font-size: 44px; letter-spacing: -0.035em; }
 .mark i { width: 50px; height: 32px; position: relative; display: inline-block; }
 .mark i::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; border-radius: 3px; background: var(--ink); }
@@ -74,15 +85,21 @@ section { width: 1600px; background: var(--bg); position: relative; overflow: hi
 </head>
 <body>
 
-<section id="banner">
+<section id="screen">
   <div class="mark"><i></i>landsight</div>
-  <h1>Your best fits, without drowning in 151 postings across 3 job boards.</h1>
-  <p class="lede">One search for backend engineers in Austin, in a made-up job market, read from Google Jobs, Indeed and Glassdoor and graded against one CV.</p>
+  <h1>One search across four job boards, every job graded against your CV.</h1>
+  <div class="counts"><span><b>190</b>postings from Google Jobs, Indeed, Glassdoor and LinkedIn</span><span class="to">&rarr;</span><span><b>96</b>jobs once merged</span><span class="to">&rarr;</span><span><b>43</b>worth a look</span></div>
+  <div class="shot"><img class="light" src="build/screen-light.png" alt=""><img class="dark" src="build/screen-dark.png" alt=""></div>
+</section>
+
+<section id="banner">
+  <h1>Your best fits, without drowning in 190 postings across 4 job boards.</h1>
+  <p class="lede">One search for backend engineers in Austin, in a made-up job market, read from Google Jobs, Indeed, Glassdoor and LinkedIn and graded against one CV.</p>
   <div class="ce">
     <div class="row"><div class="in"><b>Go or Python on the backend</b><span class="kind k-g">green flag</span></div><div class="ar">&rarr;</div>
-      <div class="out"><div class="big">55<small>postings say yes</small></div><div><q>Build and run the Go services behind card and ACH payments.</q><span class="who">From Maize Bank's payments posting</span></div></div></div>
+      <div class="out"><div class="big">60<small>postings say yes</small></div><div><q>Build and run the Go services behind card and ACH payments.</q><span class="who">From Maize Bank's payments posting</span></div></div></div>
     <div class="row"><div class="in"><b>Fintech or developer tools</b><span class="kind k-g">bonus</span></div><div class="ar">&rarr;</div>
-      <div class="out"><div class="big">16<small>score higher</small></div><div><q>Pawsaq is Los Sanctos's stock exchange.</q><span class="who">From Pawsaq's market data posting</span></div></div></div>
+      <div class="out"><div class="big">19<small>score higher</small></div><div><q>Pawsaq is Los Sanctos's stock exchange.</q><span class="who">From Pawsaq's market data posting</span></div></div></div>
     <div class="row"><div class="in"><b>Tobacco or weapons</b><span class="kind k-d">dealbreaker</span></div><div class="ar">&rarr;</div>
       <div class="out"><div class="big">2<small>hidden</small></div><div><q>Ammu-Notion sells firearms, ammunition and accessories online in forty states.</q><span class="who">Ammu-Notion and Red Apricot</span></div></div></div>
     <div class="row"><div class="in"><b>No contract work</b><span class="kind k-w">where you work</span></div><div class="ar">&rarr;</div>
@@ -90,7 +107,7 @@ section { width: 1600px; background: var(--bg); position: relative; overflow: hi
     <div class="row"><div class="in"><b>At most 3 days in an office</b><span class="kind k-w">where you work</span></div><div class="ar">&rarr;</div>
       <div class="out"><div class="big">2<small>hidden</small></div><div><q>In the office five days a week; our regional manager believes in face time.</q><span class="who">From Munder Difflin</span></div></div></div>
     <div class="row"><div class="in"><b>$170K a year</b><span class="kind k-w">pay target</span></div><div class="ar">&rarr;</div>
-      <div class="out"><div class="big">22<small>of 74 with pay</small></div><div><q>$180K to $220K, 13% over the median for senior roles in this search</q><span class="who">Overture Science's test orchestration job, a match at 89</span></div></div></div>
+      <div class="out"><div class="big">23<small>of 77 with pay</small></div><div><q>$180K to $220K, 13% over the median for senior roles in this search</q><span class="who">Overture Science's test orchestration job, a match at 89</span></div></div></div>
   </div>
 </section>
 
@@ -106,12 +123,12 @@ section { width: 1600px; background: var(--bg); position: relative; overflow: hi
   <h2 class="title">How it gets there</h2>
   <p class="lede">Each step on the same made-up Austin search. A real first search in a big city takes about 30 SerpApi searches for the boards and up to 55 for full postings and ratings; a refresh reads the boards again and looks up only the new jobs.</p>
   <ol class="steps">
-    <li><span class="n">1</span><div><b>Reads four boards</b><p>Google Jobs, Indeed, Glassdoor and LinkedIn, in every place and region you pick, page by page, with each board's count or error shown.</p></div><div class="stat">151<small>listings</small></div></li>
-    <li><span class="n">2</span><div><b>Merges the same job</b><p>Same company, same title once "Sr." means "senior", same level and city. Each board's pay and rating are kept side by side.</p></div><div class="stat">86<small>jobs</small></div></li>
-    <li><span class="n">3</span><div><b>Finds the full posting</b><p>Most Indeed and Glassdoor results are a snippet, and LinkedIn's have no text. It looks each one up, best matches first.</p></div><div class="stat">77<small>full postings</small></div></li>
-    <li><span class="n">4</span><div><b>Checks the employer and the company</b><p>The employer's own Greenhouse, Lever or Ashby board, and the company's Glassdoor rating.</p></div><div class="stat">83<small>jobs rated</small></div></li>
-    <li><span class="n">5</span><div><b>Reads each posting against you</b><p>One model call per posting, the best 60 as soon as the search ends: its requirements against your CV, your flags, and what it demands of where and how you work.</p></div><div class="stat">298<small>requirements</small></div></li>
-    <li><span class="n">6</span><div><b>Checks every quote</b><p>A claim must quote the posting or your CV word for word, and be about what it claims. Required or a plus comes from the posting's own headings, years from the jobs on your CV.</p></div><div class="stat">1,069<small>claims checked, 492 dropped</small></div></li>
+    <li><span class="n">1</span><div><b>Reads four boards</b><p>Google Jobs, Indeed, Glassdoor and LinkedIn, in every place and region you pick, page by page, with each board's count or error shown.</p></div><div class="stat">190<small>listings</small></div></li>
+    <li><span class="n">2</span><div><b>Merges the same job</b><p>Same company, same title once "Sr." means "senior", same level and city. Each board's pay and rating are kept side by side.</p></div><div class="stat">96<small>jobs</small></div></li>
+    <li><span class="n">3</span><div><b>Finds the full posting</b><p>Most Indeed and Glassdoor results are a snippet, and LinkedIn's have no text. It looks each one up, best matches first.</p></div><div class="stat">89<small>full postings</small></div></li>
+    <li><span class="n">4</span><div><b>Checks the employer and the company</b><p>The employer's own Greenhouse, Lever or Ashby board, and the company's Glassdoor rating.</p></div><div class="stat">93<small>jobs rated</small></div></li>
+    <li><span class="n">5</span><div><b>Reads each posting against you</b><p>One model call per posting, the best 60 as soon as the search ends: its requirements against your CV, your flags, and what it demands of where and how you work.</p></div><div class="stat">346<small>requirements</small></div></li>
+    <li><span class="n">6</span><div><b>Checks every quote</b><p>A claim must quote the posting or your CV word for word, and be about what it claims. Required or a plus comes from the posting's own headings, years from the jobs on your CV.</p></div><div class="stat">1,220<small>claims checked, 547 dropped</small></div></li>
     <li><span class="n">7</span><div><b>Asks again before hiding a job</b><p>A dealbreaker only hides a job if a second, narrower question agrees or your profile settles it, and the job keeps the line that ruled it out.</p></div><div class="stat">8<small>hidden</small></div></li>
     <li><span class="n">8</span><div><b>Ranks by your weights</b><p>Eight weights you move live. Changing them costs no searches and no grading.</p></div><div class="stat">0<small>searches to re-rank</small></div></li>
   </ol>

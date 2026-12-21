@@ -5,8 +5,8 @@ An open-source AI job search tool: search Google Jobs, Indeed, Glassdoor and Lin
 The [introduction on the SerpApi blog](https://serpapi.com/blog/introducing-landsight-open-source-ai-job-search-tool/) shows a search end to end and how accurate the grading is.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.webp">
-  <img src="docs/img/banner-light.webp" alt="Your best fits, without drowning in 151 postings across 3 job boards. One search for backend engineers in Austin, in a made-up job market, read from Google Jobs, Indeed and Glassdoor and graded against one CV. Go or Python on the backend, a green flag: 55 postings say yes, on 'Build and run the Go services behind card and ACH payments.' Fintech or developer tools, a bonus: 16 score higher, on 'Pawsaq is Los Sanctos's stock exchange.' Tobacco or weapons, a dealbreaker: 2 hidden, at Ammu-Notion and Red Apricot, on 'Ammu-Notion sells firearms, ammunition and accessories online in forty states.' No contract work: 2 hidden, on 'This is a 1099 independent contractor position'. At most 3 days in an office: 2 hidden, on 'In the office five days a week; our regional manager believes in face time.' A $170K target: 22 of 74 jobs with pay meet it; Overture Science's test orchestration job, a match at 89, pays $180K to $220K.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screen-dark.webp">
+  <img src="docs/img/screen-light.webp" alt="One search across four job boards, every job graded against your CV. A made-up search for backend engineers in Austin: 190 postings from Google Jobs, Indeed, Glassdoor and LinkedIn, 96 jobs once merged, 43 worth a look. The app shows every match on a score line above cards with skills met, pay against the market and the company's rating, and the best match open beside them: a score of 89, 7 of 8 asks met, each one quoted from the posting and from the CV.">
 </picture>
 
 ## Quick start
@@ -21,6 +21,11 @@ landsight
 It opens in your browser. You need a [SerpApi](https://serpapi.com) key (the free plan has 250 searches a month, and a first search in a big city uses about 80) and a model: Ollama on your machine, or a Claude API key. Data is kept in `~/.landsight/`. Your CV only leaves your machine if you choose Claude, or point Ollama at another machine.
 
 ## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.webp">
+  <img src="docs/img/banner-light.webp" alt="Your best fits, without drowning in 190 postings across 4 job boards. One search for backend engineers in Austin, in a made-up job market, read from Google Jobs, Indeed, Glassdoor and LinkedIn and graded against one CV. Go or Python on the backend, a green flag: 60 postings say yes, on 'Build and run the Go services behind card and ACH payments.' Fintech or developer tools, a bonus: 19 score higher, on 'Pawsaq is Los Sanctos's stock exchange.' Tobacco or weapons, a dealbreaker: 2 hidden, at Ammu-Notion and Red Apricot, on 'Ammu-Notion sells firearms, ammunition and accessories online in forty states.' No contract work: 2 hidden, on 'This is a 1099 independent contractor position'. At most 3 days in an office: 2 hidden, on 'In the office five days a week; our regional manager believes in face time.' A $170K target: 23 of 77 jobs with pay meet it; Overture Science's test orchestration job, a match at 89, pays $180K to $220K.">
+</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/panel-sight-dark.webp">
