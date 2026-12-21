@@ -254,7 +254,7 @@ def listings(sid: int):
         return RedirectResponse(f"/s/{sid}/run", status_code=303)
     p = store.profile()
     jobs = payload(sid)
-    ungraded = sum(1 for j in jobs if j["reachable"] and not j["grade"])
+    ungraded = sum(1 for j in jobs if j["reachable"] and not j["grade"] and (j["snippet"] or not j["text_tried"]))
     return page("listings.html", s=s, jobs=jobs, prefs=prefs_or_default(), runs=store.runs(sid),
                 wishes=p["wishes"], ungraded=ungraded, llm=llm_settings(), dims=score.DIMS, batch=lookup_limits()["auto_grade"] or 60,
                 again=refresh_estimate(s))
@@ -263,7 +263,7 @@ def listings(sid: int):
 def refresh_estimate(s):
     """What a refresh will read and roughly spend: as many board pages as the last read took, or a guess from the places and depth before any read."""
     where, limits, every = places.for_search(s), lookup_limits(), not s.get("pages")
-    boards = sum((10 if every else 2) * bool(w["google"]) + (8 if every else 2) + w["indeed"] for w in where)
+    boards = sum((10 if every else 2) * bool(w["google"]) + (8 if every else 2) + w["indeed"] + (5 if every else 2) * (not s.get("remote")) for w in where)
     last = sum(x.get("calls") or 0 for x in s["sources"])
     return {"places": len(where), "boards": last or boards, "last": last, "lookups": limits["full_text"] + limits["companies"], "grade": limits["auto_grade"]}
 

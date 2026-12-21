@@ -4,7 +4,8 @@ import re
 from datetime import date
 from urllib.parse import urlparse
 
-HOURS_A_YEAR = {"hour": 2080, "hourly": 2080, "day": 260, "daily": 260, "week": 52, "weekly": 52, "month": 12, "monthly": 12, "year": 1, "yearly": 1, "annual": 1}
+HOURS_A_YEAR = {"hour": 2080, "hourly": 2080, "day": 260, "daily": 260, "week": 52, "weekly": 52, "month": 12, "monthly": 12, "year": 1, "yearly": 1, "annual": 1,
+               "hr": 2080, "wk": 52, "mo": 12, "yr": 1}
 
 ATS_HOSTS = ("greenhouse.io", "lever.co", "ashbyhq.com", "myworkdayjobs.com", "smartrecruiters.com", "icims.com", "workable.com",
              "jobvite.com", "bamboohr.com", "recruitee.com", "teamtailor.com", "breezy.hr", "rippling.com", "jobs.personio")
@@ -61,15 +62,16 @@ def pay_from_range(r, source, estimate=False, text=None):
     return {"min": round(lo), "max": round(hi), "currency": r.get("currency") or "USD", "source": source, "estimate": estimate, "text": text}
 
 
-PAY_TEXT = re.compile(r"([$€£]?)\s*([\d.,]+)\s*(k)?\s*(?:[–-]\s*[$€£]?\s*([\d.,]+)\s*(k)?)?\s*(?:an?|per|/)\s*(hour|year|month|week|day)", re.I)
+PERIOD = r"(hour|hr|year|yr|month|mo|week|wk|day)\b"
+PAY_TEXT = re.compile(rf"([$€£]?)\s*([\d.,]+)\s*(k)?\s*(?:/\s*{PERIOD})?\s*(?:[–-]\s*[$€£]?\s*([\d.,]+)\s*(k)?)?\s*(?:an?|per|/)\s*{PERIOD}", re.I)
 
 
 def pay_from_text(text, source):
-    """'110K–160K a year', '$50–$60 an hour', '$94,000 - $142,000 a year'."""
+    """'110K–160K a year', '$50–$60 an hour', '$94,000 - $142,000 a year', '$60.00/hr - $75.00/hr'."""
     m = PAY_TEXT.search(text or "")
     if not m:
         return None
-    sym, lo, k1, hi, k2, period = m.groups()
+    sym, lo, k1, _, hi, k2, period = m.groups()
 
     def num(v, k):
         n = float(v.replace(",", ""))

@@ -13,6 +13,8 @@ def test_pay_text_and_ranges_become_yearly():
     assert (p["min"], p["max"]) == (110000, 160000)
     p = pay_from_text("$50–$60 an hour", "Google Jobs")
     assert (p["min"], p["max"]) == (104000, 124800)
+    p = pay_from_text("$150,000.00/yr - $190,000.00/yr", "LinkedIn")
+    assert (p["min"], p["max"]) == (150000, 190000)
     p = pay_from_range({"min": 75, "max": 150, "period": "hourly", "currency": "USD"}, "Glassdoor", estimate=True)
     assert (p["min"], p["max"], p["estimate"]) == (156000, 312000, True)
 

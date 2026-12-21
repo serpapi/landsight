@@ -1,5 +1,7 @@
-from landsight import pipeline, store
+from landsight import enrich, pipeline, store
 from landsight.sources import listing
+
+full_text = enrich.full_text
 
 
 def boards(*titles):
@@ -70,10 +72,53 @@ def test_a_board_that_failed_doesnt_bring_back_a_job_already_gone(fresh_store, m
 
 def test_a_refresh_keeps_the_ways_in_a_full_posting_lookup_found(fresh_store, monkeypatch):
     careers = {"title": "Acme careers", "url": "https://acme.com/jobs/1", "kind": "direct"}
-    monkeypatch.setattr(pipeline.enrich, "full_text", lambda *a, **k: {"description": "full text", "highlights": [], "routes": [careers]})
+    monkeypatch.setattr(pipeline.enrich, "full_text", lambda *a, **k: {"source": "google_jobs", "description": "full text", "highlights": [], "routes": [careers]})
     sid = store.new_search("engineer", "Austin", "us")
     monkeypatch.setattr(pipeline, "search_all", boards("Backend Engineer"))
     pipeline.run_search(sid)
     pipeline.run_search(sid, fresh=True)
     job = store.jobs(sid)[0]
     assert careers in job["routes"] and "google_jobs" in job["sources"]
+
+
+def test_a_linkedin_job_takes_its_text_pay_and_criteria_from_linkedin_and_keeps_them(fresh_store, monkeypatch):
+    posting = {"job_result": {"job_id": "7", "description": "Build the ledger service in Go.", "salary": "$60.00/hr - $75.00/hr", "easy_apply": True,
+                              "job_criteria": [{"name": "Seniority level", "value": "Not Applicable"}, {"name": "Employment type", "value": "Contract"}]}}
+    asked = []
+    api = type("A", (), {"calls": 0, "cached": 0, "board_age": 0, "search": lambda self, **p: asked.append(p) or posting})()
+    monkeypatch.setattr(pipeline, "api", lambda: api)
+    monkeypatch.setattr(pipeline.enrich, "full_text", full_text)
+    sid = store.new_search("engineer", "Austin", "us")
+    found = lambda *a, **k: ([listing(source="linkedin", source_id="7", title="Backend Engineer", company="Acme", location="Austin, TX")], [])
+    monkeypatch.setattr(pipeline, "search_all", found)
+    pipeline.run_search(sid)
+    pipeline.run_search(sid, fresh=True)
+    pipeline.run_search(sid, fresh=True)
+    job = store.jobs(sid)[0]
+    assert len(job["pays"]) == 1
+    assert [p["engine"] for p in asked] == ["linkedin_jobs_listing"] and asked[0]["job_id"] == "7"
+    assert job["description"] == "Build the ledger service in Go." and job["sources"] == ["linkedin"] and job["easy_apply"]
+    assert (job["pay"]["min"], job["pay"]["max"], job["pay"]["source"]) == (124800, 156000, "LinkedIn")
+    assert job["highlights"] == [{"title": "Job criteria", "items": ["Employment type: Contract"]}]
+
+
+def test_a_job_with_no_text_waits_for_its_posting_before_grading(fresh_store, monkeypatch):
+    sid = store.new_search("engineer", "Austin", "us")
+    found = lambda *a, **k: ([listing(source="linkedin", source_id="7", title="Backend Engineer", company="Acme", location="Austin, TX")], [])
+    monkeypatch.setattr(pipeline, "search_all", found)
+    monkeypatch.setattr(pipeline, "lookup_limits", lambda: {"full_text": 0, "companies": 0, "auto_grade": 0})
+    pipeline.run_search(sid)
+    profile = store.profile()
+    assert len(pipeline.to_grade(sid, profile, fetch_text=True)) == 1 and not pipeline.to_grade(sid, profile)
+
+
+def test_a_linkedin_posting_that_is_gone_falls_back_to_google_jobs():
+    asked = []
+    class Api:
+        def search(self, **p):
+            asked.append(p["engine"])
+            return {"jobs_results": [{"title": "Backend Engineer", "company_name": "Acme", "description": "Run the billing API."}]} if p["engine"] == "google_jobs" else {}
+    job = {"title": "Backend Engineer", "company": "Acme", "mode": "onsite",
+           "listings": [listing(source="linkedin", source_id="7"), listing(source="indeed", snippet="x")]}
+    got = full_text(Api(), job, {"location": "Austin, TX", "google": {"hl": "en", "gl": "us"}})
+    assert asked == ["linkedin_jobs_listing", "google_jobs"] and got["source"] == "google_jobs"

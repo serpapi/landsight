@@ -1,5 +1,5 @@
 from landsight.places import expand
-from landsight.sources import glassdoor, google_jobs, search_all
+from landsight.sources import Skipped, glassdoor, google_jobs, linkedin, search_all
 
 
 class Board:
@@ -45,3 +45,18 @@ def test_google_jobs_asks_in_the_country_language():
             return {"jobs_results": []}
     google_jobs(Spy(1), "backend", expand(["Germany"])[0], remote=True)
     assert seen[0]["hl"] == "de" and seen[0]["gl"] == "de" and seen[0]["ltype"] == "1"
+
+
+def test_linkedin_pages_by_offset_and_skips_repeats_and_remote_searches():
+    asked = []
+    class LinkedIn(Board):
+        def search(self, max_age=None, **params):
+            asked.append(params.get("start", 0))
+            jobs = [{"job_id": str(params.get("start", 0) + i), "title": "Backend Engineer", "company_name": "Acme"} for i in range(3)]
+            return {"jobs_results": jobs + [{"job_id": "0", "title": "Backend Engineer", "company_name": "Acme"}], "serpapi_pagination": {"next": "u"}}
+    assert len(linkedin(LinkedIn(9), "backend", AUSTIN, pages=3)) == 9 and asked == [0, 60, 70]
+    try:
+        linkedin(LinkedIn(9), "backend", AUSTIN, remote=True)
+        assert False
+    except Skipped:
+        pass

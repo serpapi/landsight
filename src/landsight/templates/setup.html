@@ -10,7 +10,7 @@
     {% if request_saved %}<p class="notice">Saved.</p>{% endif %}
     <div class="stack">
       <section class="box">
-        <h3>SerpApi</h3><p class="sub">Reads the three job boards.</p>
+        <h3>SerpApi</h3><p class="sub">Reads the four job boards.</p>
         <label class="field"><span>API key{% if has_key %}, saved (leave empty to keep it){% endif %}</span><input class="input" type="password" name="serpapi_key" autocomplete="off"></label>
         {% if account %}<dl class="kv"><dt>Plan</dt><dd>{{ account.plan_name }}</dd><dt>This month</dt><dd>{{ "{:,}".format(account.this_month_usage or 0) }} used of {{ "{:,}".format(account.searches_per_month or 0) }}, {{ "{:,}".format(account.plan_searches_left or 0) }} left</dd>{% if account.extra_credits %}<dt>Extra credits</dt><dd>{{ "{:,}".format(account.extra_credits) }}, used once the month's searches run out</dd>{% endif %}<dt>Left in all</dt><dd>{{ "{:,}".format(account.total_searches_left or 0) }} searches</dd></dl>{% endif %}
         <p class="hint">Get one at <a href="https://serpapi.com/manage-api-key" target="_blank" rel="noopener">serpapi.com/manage-api-key</a>. The free plan's 250 searches a month cover a first search and a few refreshes.</p>
@@ -18,7 +18,7 @@
           <label class="field"><span>Full postings per search</span><input class="input" type="number" min="0" name="full_text_limit" value="{{ limits.full_text }}"></label>
           <label class="field"><span>Company ratings per search</span><input class="input" type="number" min="0" name="company_limit" value="{{ limits.companies }}"></label>
         </div>
-        <p class="hint">Most Indeed and Glassdoor results are a snippet; each full posting found costs one search, best matches first. Grading looks up the rest one at a time. Cached lookups are free and don't count.</p>
+        <p class="hint">Most Indeed and Glassdoor results are a snippet, and LinkedIn results have no text at all; each full posting found costs one search, best matches first. Grading looks up the rest one at a time. Cached lookups are free and don't count.</p>
       </section>
       <section class="box">
         <h3>Grading</h3><p class="sub">The model that reads each posting against your CV.</p>

@@ -20,7 +20,7 @@ const KIND_LABEL = {want: "green flag", nice: "bonus", avoid: "red flag", never:
 const PRESENT = ["watching", "open", "drafted"];
 const ago = t => { const d = Math.round((Date.now() / 1000 - t) / 86400); return d < 1 ? "today" : d < 14 ? `${d}d ago` : `${Math.round(d / 7)}w ago`; };
 const WAY = {found: "On their own board", direct: "Direct link", easy: "Easy apply", board: "Via a job board", not_matched: "Not on their board", aggregator: "Via an aggregator"};
-const SOURCE = {google_jobs: "Google Jobs", indeed: "Indeed", glassdoor: "Glassdoor"};
+const SOURCE = {google_jobs: "Google Jobs", indeed: "Indeed", glassdoor: "Glassdoor", linkedin: "LinkedIn"};
 const REASONS = [["pay", "Pay"], ["place", "Place"], ["fit", "Stack"], ["level", "Level"], ["company", "Company"], ["none", "Just no"]];
 const FILTERS = [...(RUNS.length > 1 ? [["new", "New"]] : []), ["remote", "Remote"], ["pay", "Has pay"], ["graded", "Graded"], ["direct", "Direct way in"], ["tracked", "In funnel"]];
 const SORTS = [["score", "Best match"], ["pay", "Pay"], ["rating", "Rating"], ["age", "Newest"]];
@@ -272,7 +272,7 @@ const TITLE = document.title;
 const span = sec => { const m = Math.round(sec / 60); return m < 90 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 const PER_GRADE = 35;
 function renderGrade() {
-  const box = $("gradebar"), live = JOBS.filter(j => !evaluate(j).fails.length), graded = live.filter(j => j.grade && !regrade(j)).length;
+  const box = $("gradebar"), live = JOBS.filter(j => !evaluate(j).fails.length && (j.snippet || !j.text_tried)), graded = live.filter(j => j.grade && !regrade(j)).length;
   const todo = live.length - graded, snips = snippets(JOBS.filter(j => (!j.grade || j.grade.thin) && !evaluate(j).fails.length));
   const about = n => { const m = Math.round(n * PER_GRADE / 60); return m < 2 ? "a minute or two" : `about ${span(m * 60)}`; };
   const cost = n => S.fetch === false || !snips ? "" : `, up to ${Math.min(n, snips)} search${Math.min(n, snips) > 1 ? "es" : ""}`;
@@ -437,7 +437,7 @@ function tabPosting(j, d) {
   const quotes = j.grade ? [...j.grade.asks.map(a => ({q: a.posting_quote, c: a.met === "yes" ? "y" : a.met === "no" ? "n" : "p"})), ...Object.values(j.grade.wishes).filter(w => w.quote).map(w => ({q: w.quote, c: "w"}))] : [];
   const hl = (d.highlights || []).map(h => `<h5>${esc(h.title)}</h5><ul>${(h.items || []).map(i => `<li>${highlight(i, quotes)}</li>`).join("")}</ul>`).join("");
   const text = d.description || d.snippet;
-  const find = j.text_tried ? `Google Jobs had no full posting for it.` : `<button class="linkish" data-fulltext="${j.id}">Find the full posting</button> (1 search).`;
+  const find = j.text_tried ? `No full posting was found for it.` : `<button class="linkish" data-fulltext="${j.id}">Find the full posting</button> (1 search).`;
   if (!text && !hl) return `<div class="sec"><p class="muted">The boards gave no text for this job. ${find}</p></div>`;
   return `<div class="sec">${quotes.length ? `<p class="hint" style="margin:0 0 12px">What the grade quoted: <mark class="y">you meet it</mark> <mark class="p">partly</mark> <mark class="n">you miss it</mark> <mark class="w">read for a wish</mark></p>` : ""}
     ${!d.description ? `<p class="hint" style="margin:0 0 12px">Only a snippet. ${find}</p>` : ""}

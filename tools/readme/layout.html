@@ -104,11 +104,11 @@ section { width: 1600px; background: var(--bg); position: relative; overflow: hi
 
 <section id="process">
   <h2 class="title">How it gets there</h2>
-  <p class="lede">Each step on the same made-up Austin search. A real first search in a big city takes about 25 SerpApi searches for the boards and up to 55 for full postings and ratings; a refresh reads the boards again and looks up only the new jobs.</p>
+  <p class="lede">Each step on the same made-up Austin search. A real first search in a big city takes about 30 SerpApi searches for the boards and up to 55 for full postings and ratings; a refresh reads the boards again and looks up only the new jobs.</p>
   <ol class="steps">
-    <li><span class="n">1</span><div><b>Reads three boards</b><p>Google Jobs, Indeed and Glassdoor, in every place and region you pick, page by page, with each board's count or error shown.</p></div><div class="stat">151<small>listings</small></div></li>
+    <li><span class="n">1</span><div><b>Reads four boards</b><p>Google Jobs, Indeed, Glassdoor and LinkedIn, in every place and region you pick, page by page, with each board's count or error shown.</p></div><div class="stat">151<small>listings</small></div></li>
     <li><span class="n">2</span><div><b>Merges the same job</b><p>Same company, same title once "Sr." means "senior", same level and city. Each board's pay and rating are kept side by side.</p></div><div class="stat">86<small>jobs</small></div></li>
-    <li><span class="n">3</span><div><b>Finds the full posting</b><p>Most Indeed and Glassdoor results are a snippet. It looks each one up on Google Jobs, best matches first.</p></div><div class="stat">77<small>full postings</small></div></li>
+    <li><span class="n">3</span><div><b>Finds the full posting</b><p>Most Indeed and Glassdoor results are a snippet, and LinkedIn's have no text. It looks each one up, best matches first.</p></div><div class="stat">77<small>full postings</small></div></li>
     <li><span class="n">4</span><div><b>Checks the employer and the company</b><p>The employer's own Greenhouse, Lever or Ashby board, and the company's Glassdoor rating.</p></div><div class="stat">83<small>jobs rated</small></div></li>
     <li><span class="n">5</span><div><b>Reads each posting against you</b><p>One model call per posting, the best 60 as soon as the search ends: its requirements against your CV, your flags, and what it demands of where and how you work.</p></div><div class="stat">298<small>requirements</small></div></li>
     <li><span class="n">6</span><div><b>Checks every quote</b><p>A claim must quote the posting or your CV word for word, and be about what it claims. Required or a plus comes from the posting's own headings, years from the jobs on your CV.</p></div><div class="stat">1,069<small>claims checked, 492 dropped</small></div></li>

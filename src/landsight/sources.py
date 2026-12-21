@@ -1,10 +1,11 @@
-"""The three boards, each read into the same listing shape. Every run reports each source's outcome."""
+"""The four boards, each read into the same listing shape. Every run reports each source's outcome."""
 
 from .api import SourceError
 from .normalize import days_from_text, days_since, pay_from_range, pay_from_text, route_kind, work_mode
 
 
 MAX_PAGES = 40
+LINKEDIN_PAGES = 5
 
 
 def listing(**kv):
@@ -87,11 +88,32 @@ def glassdoor(api, q, where, remote=False, pages=None, page=lambda n, got: None)
     return out
 
 
+def linkedin(api, q, where, remote=False, pages=None, page=lambda n, got: None):
+    """60 jobs on the first page, 10 on each after it, no text or pay: those come with the full posting, one search each."""
+    if remote:
+        raise Skipped("linkedin_jobs has no remote filter")
+    out, seen = [], set()
+    for n in range(min(pages or LINKEDIN_PAGES, LINKEDIN_PAGES)):
+        data = api.search(max_age=api.board_age, engine="linkedin_jobs", q=q, location=where["location"], **({"start": 50 + 10 * n} if n else {}))
+        for j in data.get("jobs_results", []):
+            if j.get("job_id") in seen:
+                continue
+            seen.add(j.get("job_id"))
+            out.append(listing(
+                source="linkedin", source_id=j.get("job_id"), title=j.get("title"), company=j.get("company_name"),
+                location=j.get("location"), mode=work_mode(j.get("location"), j.get("title")), days=days_since(j.get("posted_date")),
+                routes=[{"title": "LinkedIn", "url": j.get("link"), "kind": "board"}], link=j.get("link"), logo=j.get("thumbnail"), where=where))
+        page(n + 1, len(out))
+        if not data.get("serpapi_pagination", {}).get("next"):
+            break
+    return out
+
+
 class Skipped(Exception):
     pass
 
 
-SOURCES = [("Google Jobs", google_jobs), ("Indeed", indeed), ("Glassdoor", glassdoor)]
+SOURCES = [("Google Jobs", google_jobs), ("Indeed", indeed), ("Glassdoor", glassdoor), ("LinkedIn", linkedin)]
 LISTED_AS = {name: fetch.__name__ for name, fetch in SOURCES}
 
 

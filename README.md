@@ -1,6 +1,6 @@
 # landsight
 
-An open-source AI job search tool: search Google Jobs, Indeed and Glassdoor at once, and grade every posting against your CV and the things you want from a job. It runs on your machine with your own [SerpApi](https://serpapi.com) key, and is built on SerpApi's [Google Jobs](https://serpapi.com/google-jobs-api), [Indeed Jobs](https://serpapi.com/indeed-jobs-api) and [Glassdoor Jobs](https://serpapi.com/glassdoor-jobs-api) APIs.
+An open-source AI job search tool: search Google Jobs, Indeed, Glassdoor and LinkedIn at once, and grade every posting against your CV and the things you want from a job. It runs on your machine with your own [SerpApi](https://serpapi.com) key, and is built on SerpApi's [Google Jobs](https://serpapi.com/google-jobs-api), [Indeed Jobs](https://serpapi.com/indeed-jobs-api), [Glassdoor Jobs](https://serpapi.com/glassdoor-jobs-api) and [LinkedIn Jobs](https://serpapi.com/linkedin-jobs-api) APIs.
 
 The [introduction on the SerpApi blog](https://serpapi.com/blog/introducing-landsight-open-source-ai-job-search-tool/) shows a search end to end and how accurate the grading is.
 
@@ -29,7 +29,7 @@ It opens in your browser. You need a [SerpApi](https://serpapi.com) key (the fre
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/process-dark.webp">
-  <img src="docs/img/process-light.webp" alt="How it gets there Each step on the same made-up Austin search. A real first search in a big city takes about 25 SerpApi searches for the boards and up to 55 for full postings and ratings; a refresh reads the boards again and looks up only the new jobs. Google Jobs, Indeed and Glassdoor, in every place and region you pick, page by page, with each board&#x27;s count or error shown. Same company, same title once &quot;Sr.&quot; means &quot;senior&quot;, same level and city. Each board&#x27;s pay and rating are kept side by side. Most Indeed and Glassdoor results are a snippet. It looks each one up on Google Jobs, best matches first. The employer&#x27;s own Greenhouse, Lever or Ashby board, and the company&#x27;s Glassdoor rating. One model call per posting, the best 60 as soon as the search ends: its requirements against your CV, your flags, and what it demands of where and how you work. A claim must quote the posting or your CV word for word, and be about what it claims. Required or a plus comes from the posting&#x27;s own headings, years from the jobs on your CV. A dealbreaker only hides a job if a second, narrower question agrees or your profile settles it, and the job keeps the line that ruled it out. Eight weights you move live. Changing them costs no searches and no grading.">
+  <img src="docs/img/process-light.webp" alt="How it gets there Each step on the same made-up Austin search. A real first search in a big city takes about 30 SerpApi searches for the boards and up to 55 for full postings and ratings; a refresh reads the boards again and looks up only the new jobs. Google Jobs, Indeed, Glassdoor and LinkedIn, in every place and region you pick, page by page, with each board&#x27;s count or error shown. Same company, same title once &quot;Sr.&quot; means &quot;senior&quot;, same level and city. Each board&#x27;s pay and rating are kept side by side. Most Indeed and Glassdoor results are a snippet, and LinkedIn&#x27;s have no text. It looks each one up, best matches first. The employer&#x27;s own Greenhouse, Lever or Ashby board, and the company&#x27;s Glassdoor rating. One model call per posting, the best 60 as soon as the search ends: its requirements against your CV, your flags, and what it demands of where and how you work. A claim must quote the posting or your CV word for word, and be about what it claims. Required or a plus comes from the posting&#x27;s own headings, years from the jobs on your CV. A dealbreaker only hides a job if a second, narrower question agrees or your profile settles it, and the job keeps the line that ruled it out. Eight weights you move live. Changing them costs no searches and no grading.">
 </picture>
 
 <picture>
@@ -75,13 +75,14 @@ A stronger model checked every claim on 112 postings graded by a local Qwen3 30B
 
 [How it works](docs/how-it-works.md) has what each step costs, how the score is made, and every check.
 
-## Built on the Google Jobs, Indeed Jobs and Glassdoor Jobs APIs
+## Built on the Google Jobs, Indeed Jobs, Glassdoor Jobs and LinkedIn Jobs APIs
 
 | Engine | What landsight uses it for |
 |---|---|
 | [Google Jobs API](https://serpapi.com/google-jobs-api) | Listings with full descriptions and apply links, and the full posting for a snippet from another board |
 | [Indeed Jobs API](https://serpapi.com/indeed-jobs-api) | Listings with pay ranges and Indeed's company rating |
 | [Glassdoor Jobs API](https://serpapi.com/glassdoor-jobs-api) | Listings with pay estimates, skill tags and company ratings |
+| [LinkedIn Jobs API](https://serpapi.com/linkedin-jobs-api) and [Listing API](https://serpapi.com/linkedin-jobs-listing-api) | Listings, then the full posting, pay and employment type for each one graded |
 | [Glassdoor Companies API](https://serpapi.com/glassdoor-companies-api) | Rating and industry for companies the boards didn't rate |
 | [Glassdoor Reviews API](https://serpapi.com/glassdoor-reviews-api) | The newest reviews from people in your role, on demand |
 

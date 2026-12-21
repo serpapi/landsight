@@ -5,7 +5,7 @@
 <main class="wrap">
   <section class="composer">
     <h1>Find the jobs worth your evening.</h1>
-    <p>One search across Google Jobs, Indeed and Glassdoor, graded against your CV.</p>
+    <p>One search across Google Jobs, Indeed, Glassdoor and LinkedIn, graded against your CV.</p>
     <form class="sbox" method="post" action="/search" id="sbox">
       <label><span>Role</span><input name="q" placeholder="Backend engineer" required autofocus autocomplete="off"></label>
       <div class="where"><span>Where</span>
@@ -68,10 +68,10 @@ function draw() {
   const ps = expand(), every = $("depth").value === "all";
   const g = ps.filter(p => (COUNTRIES[countryOf(p)] || {google: true}).google).length, i = ps.filter(p => countryOf(p) === "United States" || !countryOf(p)).length;
   const n = ps.length || 1, gn = ps.length ? g : 1, inn = ps.length ? i : 1;
-  const cost = (every ? 10 : 2) * gn + (every ? 8 : 2) * n + inn, quick = 2 * gn + 2 * n + inn;
+  const li = $("remote").value ? 0 : n, cost = (every ? 10 : 2) * gn + (every ? 8 : 2) * n + inn + (every ? 5 : 2) * li, quick = 2 * gn + 2 * n + inn + 2 * li;
   $("cost").innerHTML = ps.length
-    ? `<span>${ps.length} place${ps.length > 1 ? "s" : ""}: Google Jobs in ${g}, Glassdoor in ${ps.length}, Indeed in ${i} (US only)</span><span>up to about ${cost} searches${every && n > 2 ? ` (First pages: about ${quick})` : ""}${$("remote").value ? ", remote jobs only" : ""}</span>`
-    : `<span><b>Google Jobs</b> · <b>Indeed</b> (US only) · <b>Glassdoor</b></span><span>No place: the United States, up to about ${cost} searches</span>`;
+    ? `<span>${ps.length} place${ps.length > 1 ? "s" : ""}: Google Jobs in ${g}, Glassdoor in ${ps.length}, Indeed in ${i} (US only), LinkedIn in ${li}</span><span>up to about ${cost} searches${every && n > 2 ? ` (First pages: about ${quick})` : ""}${$("remote").value ? ", remote jobs only" : ""}</span>`
+    : `<span><b>Google Jobs</b> · <b>Indeed</b> (US only) · <b>Glassdoor</b> · <b>LinkedIn</b></span><span>No place: the United States, up to about ${cost} searches</span>`;
 }
 function add(t) { t = (t || "").trim(); if (t && !W.includes(t)) W.push(t); $("wIn").value = ""; draw(); }
 $("wIn").addEventListener("keydown", e => {

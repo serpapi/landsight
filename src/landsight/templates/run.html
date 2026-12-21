@@ -8,15 +8,15 @@
   </div>
   <section class="sight runstats" id="stats"></section>
   <div class="box"><ol class="run" id="steps"></ol></div>
-  <div class="box" id="boardsBox" style="margin-top:14px"><h3>Boards, place by place</h3><p class="sub">Each board is read page by page until it has no more. Indeed covers the US only, and Google Jobs has no listings in some countries; those are skipped without a search.</p><div id="boards"></div></div>
+  <div class="box" id="boardsBox" style="margin-top:14px"><h3>Boards, place by place</h3><p class="sub">Each board is read page by page until it has no more. Indeed covers the US only, Google Jobs has no listings in some countries, and LinkedIn has no remote filter; those are skipped without a search.</p><div id="boards"></div></div>
   <div id="err" style="margin-top:18px"></div>
 </main>
 <script>
 const STAGES = [
-  ["search", "Read the boards", "Google Jobs, Indeed and Glassdoor, every place, page by page."],
+  ["search", "Read the boards", "Google Jobs, Indeed, Glassdoor and LinkedIn, every place, page by page."],
   ["merge", "Merge the same job across boards", "Same company, same title and level, same city or remote."],
   ["boards", "Check each employer's own board", "Greenhouse, Lever and Ashby. Free, no searches."],
-  ["text", "Find full postings for snippets", "One Google Jobs search each, best matches first."],
+  ["text", "Find full postings for snippets", "One search each, on LinkedIn for its own listings, else on Google Jobs, best matches first."],
   ["companies", "Look up companies on Glassdoor", "Ratings for companies the boards didn't rate."],
 ];
 const GUESS = {search: 25, merge: 1, boards: 8, text: 0.8, companies: 1.5};

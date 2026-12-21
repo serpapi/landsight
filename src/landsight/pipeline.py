@@ -11,7 +11,7 @@ from .paths import llm_settings, lookup_limits, serpapi_key
 from .score import in_reach, place
 from .sources import LISTED_AS, SOURCES, search_all
 
-KEPT = ("description", "highlights", "board", "company_info", "glassdoor_id", "text_tried")
+KEPT = ("description", "highlights", "board", "company_info", "glassdoor_id", "text_tried", "text_pay", "text_easy_apply")
 
 
 class NoKey(RuntimeError):
@@ -31,15 +31,25 @@ def reachable(jobs, profile):
 
 
 def add_full_text(a, job, s):
-    """Look the posting up once on Google Jobs, where the job was found; a miss is remembered so it is never paid for twice."""
+    """Look the posting up once, on LinkedIn for a LinkedIn listing, else on Google Jobs where the job was found; a miss is remembered so it is never paid for twice."""
     job["text_tried"] = True
     got = enrich.full_text(a, job, job.get("where") or places.for_search(s)[0])
     if not got:
         return False
     job["description"], job["highlights"] = got["description"], got["highlights"] or job["highlights"]
     job["routes"] += [r for r in got["routes"] if r["url"] not in {x["url"] for x in job["routes"]}]
-    job["sources"] = sorted(set(job["sources"]) | {"google_jobs"})
+    job["sources"] = sorted(set(job["sources"]) | {got["source"]})
+    job["text_pay"], job["text_easy_apply"] = got.get("pay"), got.get("easy_apply")
+    fold_lookup(job)
     return True
+
+
+def fold_lookup(job):
+    """The pay and easy apply a full posting showed, which the board's listing lacked."""
+    if job.get("text_pay") and job["text_pay"] not in job["pays"]:
+        job["pays"] = job["pays"] + [job["text_pay"]]
+        job["pay"] = job["pay"] or job["text_pay"]
+    job["easy_apply"] = job["easy_apply"] or bool(job.get("text_easy_apply"))
 
 
 def keep_lookups(job, old):
@@ -60,10 +70,11 @@ def run_search(sid, say=lambda **kv: None, fresh=False):
         a.board_age = 0
     now, tell = time.time(), say
     say = lambda **kv: tell(calls=a.calls, cached=a.cached, **kv)
-    say(stage="search", note="Asking Google Jobs, Indeed and Glassdoor")
+    say(stage="search", note="Asking Google Jobs, Indeed, Glassdoor and LinkedIn")
     s = store.search(sid)
     where = places.for_search(s)
-    skip = {"Google Jobs": lambda w: None if w["google"] else "no listings here", "Indeed": lambda w: None if w["indeed"] else "US only", "Glassdoor": lambda w: None}
+    skip = {"Google Jobs": lambda w: None if w["google"] else "no listings here", "Indeed": lambda w: None if w["indeed"] else "US only", "Glassdoor": lambda w: None,
+            "LinkedIn": lambda w: "no remote filter" if s.get("remote") else None}
     say(plan=[dict(source=n, place=w["location"], skip=skip[n](w)) for n, _ in SOURCES for w in where])
     listings, sources = search_all(a, s["q"], where, bool(s.get("remote")), s.get("pages"), tick=lambda **kv: say(board=kv))
     say(sources=sources)
@@ -80,6 +91,7 @@ def run_search(sid, say=lambda **kv: None, fresh=False):
         j["last_seen"] = now
         if old:
             keep_lookups(j, old)
+            fold_lookup(j)
     profile, limits = store.profile(), lookup_limits()
     near = best_first(reachable(jobs, profile), profile)
 
@@ -142,7 +154,7 @@ def to_grade(sid, profile, fetch_text=False):
     and jobs no board lists any more after every live one."""
     done = store.grades(store.grade_key(profile))
     runs = store.runs(sid)
-    todo = [j for j in reachable(store.jobs(sid), profile) if (j.get("description") or j.get("snippet"))
+    todo = [j for j in reachable(store.jobs(sid), profile) if (j.get("description") or j.get("snippet") or (fetch_text and not j.get("text_tried")))
             and (j["id"] not in done or (done[j["id"]].get("thin") and (j.get("description") or (fetch_text and not j.get("text_tried")))))]
     return sorted(best_first(todo, profile), key=lambda j: store.gone(j, runs))
 
@@ -182,11 +194,12 @@ def grade_search(sid, say=lambda **kv: None, limit=None, fetch_text=True):
             if a and not j.get("description") and not j.get("text_tried"):
                 found["tried"] += 1
                 try:
-                    found["found"] += add_full_text(a, j, s)
+                    hit = add_full_text(a, j, s)
+                    found["found"] += hit
                 except SourceError:
                     pass
                 store.save_jobs(sid, [j])
-                if j["id"] in graded and not j.get("description"):
+                if not j.get("description") and (j["id"] in graded or not j.get("snippet")):
                     return
             store.save_grade(j["id"], key, grader.grade(j, profile["cv_text"], wishes, profile.get("eligibility")))
             done.append(j["id"])

@@ -1,4 +1,4 @@
-"""landsight: search Google Jobs, Indeed and Glassdoor at once, score every listing against your CV and flags, and track what you apply to."""
+"""landsight: search Google Jobs, Indeed, Glassdoor and LinkedIn at once, score every listing against your CV and flags, and track what you apply to."""
 
 import argparse
 from importlib.metadata import version

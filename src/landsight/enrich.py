@@ -6,7 +6,7 @@ import time
 
 import httpx
 
-from .normalize import norm_company, route_kind, same_level, similar_titles
+from .normalize import norm_company, pay_from_text, route_kind, same_level, similar_titles
 from .paths import CACHE
 
 MONTH = 30 * 86400
@@ -107,6 +107,21 @@ def employer_board(job):
 # ---- full text for snippet-only listings ---------------------------------------------------------------------------
 
 def full_text(api, job, where):
+    linkedin_id = next((l["source_id"] for l in job["listings"] if l["source"] == "linkedin" and l["source_id"]), None)
+    return (linkedin_id and linkedin_posting(api, linkedin_id)) or google_posting(api, job, where)
+
+
+def linkedin_posting(api, job_id):
+    """LinkedIn's own page for a listing it found: the posting, its pay when shown, and its criteria (employment type, industry)."""
+    j = api.search(engine="linkedin_jobs_listing", job_id=job_id, max_age=MONTH).get("job_result") or {}
+    if not j.get("description"):
+        return None
+    criteria = [f"{c['name']}: {c['value']}" for c in j.get("job_criteria") or [] if c.get("name") and c.get("value") and c["value"] != "Not Applicable"]
+    return {"source": "linkedin", "description": j["description"], "highlights": [{"title": "Job criteria", "items": criteria}] if criteria else [],
+            "routes": [], "pay": pay_from_text(j.get("salary"), "LinkedIn"), "easy_apply": bool(j.get("easy_apply"))}
+
+
+def google_posting(api, job, where):
     """One Google Jobs search for 'title company', in the place the job was found, finds the full posting and its apply routes."""
     if not where["google"]:
         return None
@@ -119,6 +134,6 @@ def full_text(api, job, where):
     for j in data.get("jobs_results") or []:
         got = norm_company(j.get("company_name"))
         if (got == want or got.startswith(want) or want.startswith(got or "~")) and similar_titles(j.get("title"), job["title"]) >= SAME_JOB:
-            return {"description": j.get("description"), "highlights": j.get("job_highlights") or [],
+            return {"source": "google_jobs", "description": j.get("description"), "highlights": j.get("job_highlights") or [],
                     "routes": [{"title": o.get("title"), "url": o.get("link"), "kind": route_kind(o.get("link"), job["company"])} for o in j.get("apply_options") or []]}
     return None
