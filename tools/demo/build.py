@@ -127,6 +127,9 @@ class FakeApi:
         return {"jobs_results": chunk, "serpapi_pagination": {"next_page_token": f"p{page + 1}"} if more else {}}
 
     def search(self, max_age=None, **params):
+        if params["engine"] == "linkedin_jobs":
+            from landsight.sources import Skipped
+            raise Skipped("the made-up market has no LinkedIn listings")
         self.calls += 1
         m, engine, q = self.market, params["engine"], params.get("q", "")
         on = lambda board: [p for p in m.postings if board in p["boards"]]

@@ -68,8 +68,9 @@ A stronger model checked every claim on 112 postings graded by a local Qwen3 30B
 
 ## Limits
 
-- Google Jobs has no listings in some countries (Poland, Sweden, Turkey among them); there only Glassdoor is read.
+- Google Jobs has no listings in some countries (Poland, Sweden, Turkey among them); there only Glassdoor and LinkedIn are read.
 - Indeed means indeed.com, so US jobs only.
+- LinkedIn has no remote filter, so a remote-only search skips it, and its listings carry no text until their posting is looked up (one search each).
 - "Not on the employer's board" can be wrong. Aggregators rename jobs.
 - landsight never applies, sends or posts anything.
 
