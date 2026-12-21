@@ -15,11 +15,11 @@ def main():
     q.add_argument("query")
     q.add_argument("--where", default="United States", help='places and groups, ";" between them: "Europe; Austin, Texas, United States"')
     q.add_argument("--remote", action="store_true", help="remote jobs only")
-    q.add_argument("--grade", action="store_true", help="also grade against the CV saved in the app")
+    q.add_argument("--grade", action="store_true", help="also grade the best matches against the CV saved in the app, as many as the auto-grade setting (60 by default)")
     q.add_argument("--top", type=int, default=20)
     q.add_argument("--pages", type=int, help="pages to read from each board; every page if left out")
     r = sub.add_parser("refresh", help="read the boards again for every saved search and say what is new; for a daily cron")
-    r.add_argument("--grade", action="store_true", help="also grade the new listings")
+    r.add_argument("--grade", action="store_true", help="also grade the new listings, best first, as many as the auto-grade setting (60 by default)")
     sub.add_parser("recheck", help="re-run the code checks on every saved grade, from the model's kept answers; no model calls")
     ap.add_argument("--version", action="version", version=f"landsight {version('landsight')}")
     args = ap.parse_args()
@@ -36,6 +36,7 @@ def main():
 
 def search(args):
     from . import pipeline, score, store
+    from .paths import grade_batch
 
     from .places import label
     typed = [p.strip() for p in args.where.split(";") if p.strip()]
@@ -54,11 +55,13 @@ def search(args):
     store.update_search(sid, state="done", stage="done", calls=r["calls"], cached=r["cached"], note=f"{r['jobs']} jobs")
     if args.grade:
         try:
-            g = pipeline.grade_search(sid, say)
+            g = pipeline.grade_search(sid, say, limit=grade_batch())
         except pipeline.CantGrade as e:
             g = {"failed": [str(e)]}
         for f in g["failed"]:
             print("  not graded:", f)
+        if g.get("left"):
+            print(f"{'grade':10} {g['graded']} best matches graded; {g['left']} more wait. Grade them from the search's page, a batch at a time.")
     p = store.profile()
     prefs = store.get_kv("prefs", score.DEFAULT_PREFS)
     grades = store.grades(store.grade_key(p))
@@ -78,6 +81,7 @@ def search(args):
 
 def refresh(args):
     from . import pipeline, store
+    from .paths import grade_batch
 
     for s in [s for s in store.searches() if s["state"] == "done"]:
         try:
@@ -91,7 +95,8 @@ def refresh(args):
         line = f"{s['q']}, {s['location'] or 'anywhere'}: {r['new']} new of {r['jobs']}, {r['calls']} searches"
         if args.grade and r["new"]:
             try:
-                line += f", {pipeline.grade_search(s['id'])['graded']} graded"
+                g = pipeline.grade_search(s["id"], limit=grade_batch())
+                line += f", {g['graded']} graded" + (f", {g['left']} more wait" if g["left"] else "")
             except pipeline.CantGrade as e:
                 line += f", not graded: {e}"
         print(line)

@@ -49,3 +49,10 @@ def test_the_model_test_tries_what_grading_will_use(monkeypatch):
     monkeypatch.setenv("OLLAMA_HOST", "127.0.0.1:9")
     app.test_llm({"llm_provider": "ollama", "ollama_url": "http://typed:1", "anthropic_key": " "})
     assert (tried[0]["provider"], tried[0]["ollama_url"], tried[0]["ollama_model"]) == ("ollama", "http://127.0.0.1:9", "saved")
+
+
+def test_a_capped_grading_run_takes_the_best_and_says_how_many_wait(sid, monkeypatch):
+    monkeypatch.setattr(pipeline, "readiness", lambda s: (True, None))
+    monkeypatch.setattr(pipeline.Grader, "grade", lambda *a: {"fit": 5.0, "thin": False})
+    g = pipeline.grade_search(sid, fetch_text=False, limit=2)
+    assert (g["graded"], g["left"]) == (2, 3)

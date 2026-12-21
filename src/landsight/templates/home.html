@@ -70,7 +70,7 @@ function draw() {
   const n = ps.length || 1, gn = ps.length ? g : 1, inn = ps.length ? i : 1;
   const li = $("remote").value ? 0 : n, cost = (every ? 10 : 2) * gn + (every ? 8 : 2) * n + inn + (every ? 5 : 2) * li, quick = 2 * gn + 2 * n + inn + 2 * li;
   $("cost").innerHTML = ps.length
-    ? `<span>${ps.length} place${ps.length > 1 ? "s" : ""}: Google Jobs in ${g}, Glassdoor in ${ps.length}, Indeed in ${i} (US only), LinkedIn in ${li}</span><span>up to about ${cost} searches${every && n > 2 ? ` (First pages: about ${quick})` : ""}${$("remote").value ? ", remote jobs only" : ""}</span>`
+    ? `<span>${ps.length} place${ps.length > 1 ? "s" : ""}: Google Jobs in ${g}, Glassdoor in ${ps.length}, Indeed in ${i} (US only), ${li ? `LinkedIn in ${li}` : "LinkedIn skipped (no remote filter)"}</span><span>up to about ${cost} searches${every && n > 2 ? ` (First pages: about ${quick})` : ""}${$("remote").value ? ", remote jobs only" : ""}</span>`
     : `<span><b>Google Jobs</b> · <b>Indeed</b> (US only) · <b>Glassdoor</b> · <b>LinkedIn</b></span><span>No place: the United States, up to about ${cost} searches</span>`;
 }
 function add(t) { t = (t || "").trim(); if (t && !W.includes(t)) W.push(t); $("wIn").value = ""; draw(); }

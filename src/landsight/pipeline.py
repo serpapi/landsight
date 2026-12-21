@@ -176,8 +176,8 @@ def grade_search(sid, say=lambda **kv: None, limit=None, fetch_text=True):
     grader = Grader(settings)
     key = store.grade_key(profile)
     a = api() if fetch_text and serpapi_key() else None
-    todo = to_grade(sid, profile, bool(a))
-    todo = todo[:limit] if limit else todo
+    waiting = to_grade(sid, profile, bool(a))
+    todo = waiting[:limit] if limit else waiting
     s = store.search(sid)
     graded = store.grades(key)
     found = {"tried": 0, "found": 0}
@@ -221,4 +221,4 @@ def grade_search(sid, say=lambda **kv: None, limit=None, fetch_text=True):
         store.update_search(sid, calls=(store.search(sid)["calls"] or 0) + a.calls)
     if stopped:
         raise CantGrade(f"{stopped[0]} Graded {len(done)} of {len(todo)} before it stopped.")
-    return {"graded": len(done), "failed": failed, **found}
+    return {"graded": len(done), "failed": failed, "left": len(waiting) - len(todo), **found}

@@ -298,7 +298,7 @@ function renderGrade() {
   } else if (todo) {
     const next = Math.min(BATCH, todo), lastRun = grading && grading.state === "done" && grading.ended ? `Graded ${grading.graded} in ${span(Math.max(60, grading.ended - grading.started))}. ` : "";
     body = `<div class="gb-main"><b>${graded} of ${live.length} graded against your CV</b><span>${lastRun}</span><span>Until a match is graded, its skills, your flags and its level count as unknown, so the order below is rough. Best matches go first.</span>
-      ${snips ? `<label class="check"><input type="checkbox" id="fetchText" ${S.fetch === false ? "" : "checked"}> Find the full posting first for snippets (one search each)</label>` : ""}</div>
+      ${snips ? `<label class="check"><input type="checkbox" id="fetchText" ${S.fetch === false ? "" : "checked"}> Find the full posting first for snippets and LinkedIn listings (one search each)</label>` : ""}</div>
       <div class="gb-acts"><button class="go sigbtn" data-grade="${next}">Grade the next ${next}</button><small>${about(next)}${cost(next)}</small>${todo > next ? `<button class="ghost" data-grade="all">Grade all ${todo}</button><small>${about(todo)}${cost(todo)}</small>` : ""}</div>`;
   }
   box.hidden = !body; box.innerHTML = body;

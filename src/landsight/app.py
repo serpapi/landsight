@@ -24,7 +24,7 @@ from jinja2.utils import htmlsafe_json_dumps
 from . import enrich, pipeline, places, score, store
 from .api import SourceError
 from .grade import CantGrade, check, readiness
-from .paths import CACHE, CONFIG, config, llm_settings, lookup_limits, save_config, serpapi_key
+from .paths import CACHE, CONFIG, config, grade_batch, llm_settings, lookup_limits, save_config, serpapi_key
 
 HERE = Path(__file__).parent
 USER_AGENT = f"landsight/{version('landsight')} (+https://github.com/serpapi/landsight)"
@@ -256,7 +256,7 @@ def listings(sid: int):
     jobs = payload(sid)
     ungraded = sum(1 for j in jobs if j["reachable"] and not j["grade"] and (j["snippet"] or not j["text_tried"]))
     return page("listings.html", s=s, jobs=jobs, prefs=prefs_or_default(), runs=store.runs(sid),
-                wishes=p["wishes"], ungraded=ungraded, llm=llm_settings(), dims=score.DIMS, batch=lookup_limits()["auto_grade"] or 60,
+                wishes=p["wishes"], ungraded=ungraded, llm=llm_settings(), dims=score.DIMS, batch=grade_batch(),
                 again=refresh_estimate(s))
 
 
@@ -372,13 +372,16 @@ def reviews(jid: str):
 
 @app.post("/api/job/{jid}/fulltext")
 def fulltext(jid: str):
+    """Every search that found the job gets the posting; after the first, the lookup comes from the cache."""
     rows = store.rows("select search_id, data from jobs where id = ?", jid)
     if not rows:
         raise_404()
-    s = store.search(rows[0]["search_id"])
-    j = json.loads(rows[0]["data"])
-    found = pipeline.add_full_text(pipeline.api(), j, s)
-    store.save_jobs(rows[0]["search_id"], [j])
+    found, a = False, pipeline.api()
+    for row in rows:
+        j = json.loads(row["data"])
+        if not j.get("description"):
+            found = pipeline.add_full_text(a, j, store.search(row["search_id"])) or found
+            store.save_jobs(row["search_id"], [j])
     return {"found": found}
 
 

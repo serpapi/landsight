@@ -122,3 +122,16 @@ def test_a_linkedin_posting_that_is_gone_falls_back_to_google_jobs():
            "listings": [listing(source="linkedin", source_id="7"), listing(source="indeed", snippet="x")]}
     got = full_text(Api(), job, {"location": "Austin, TX", "google": {"hl": "en", "gl": "us"}})
     assert asked == ["linkedin_jobs_listing", "google_jobs"] and got["source"] == "google_jobs"
+
+
+def test_finding_the_full_posting_reaches_every_search_that_has_the_job(fresh_store, monkeypatch):
+    from landsight import app as web
+    monkeypatch.setattr(pipeline.enrich, "full_text", lambda *a, **k: {"source": "linkedin", "description": "Run the billing API.", "highlights": [], "routes": []})
+    found = lambda *a, **k: ([listing(source="linkedin", source_id="7", title="Backend Engineer", company="Acme", location="Austin, TX")], [])
+    monkeypatch.setattr(pipeline, "search_all", found)
+    monkeypatch.setattr(pipeline, "lookup_limits", lambda: {"full_text": 0, "companies": 0, "auto_grade": 0})
+    first, second = store.new_search("engineer", "Austin", "us"), store.new_search("backend", "Austin", "us")
+    pipeline.run_search(first)
+    pipeline.run_search(second)
+    assert web.fulltext(store.jobs(first)[0]["id"]) == {"found": True}
+    assert [store.jobs(s)[0]["description"] for s in (first, second)] == ["Run the billing API."] * 2
