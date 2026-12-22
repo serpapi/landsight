@@ -243,7 +243,8 @@ function renderList(animate = true) {
   renderSight(shown, hidden.length);
   $("count").textContent = `${shown.length} match${shown.length === 1 ? "" : "es"}`;
   $("filterBtn").innerHTML = S.quick.size || S.group ? `Filters <b>${S.quick.size + S.group}</b>` : "+ Filter";
-  if (!visible.length) box.innerHTML = `<p class="empty">Nothing matches. ${S.filter || S.quick.size ? `<button class="linkish" data-clear="1">Clear the filters</button>.` : ""}</p>`;
+  const ungraded = shown.filter(r => !r.j.grade).length;
+  if (!visible.length) box.innerHTML = `<p class="empty">${below ? `None at ${S.line} or more yet.${ungraded ? ` ${ungraded} of ${shown.length} aren't graded, and a match scores low until it is.` : ""}` : "Nothing matches."} ${S.filter || S.quick.size ? `<button class="linkish" data-clear="1">Clear the filters</button>.` : ""}</p>`;
   else if (S.group) {
     const groups = new Map();
     visible.forEach(r => { if (!groups.has(r.j.company)) groups.set(r.j.company, []); groups.get(r.j.company).push(r); });
@@ -511,6 +512,7 @@ function renderDetail() {
         ${!j.stage ? `<button class="ghost" data-watch="${j.id}">Save <kbd>s</kbd></button>` : PRESENT.includes(j.stage) ? `<button class="ghost" data-sent="${j.id}">Mark sent <kbd>m</kbd></button>` : `<a class="btn ghost" href="/funnel">In funnel: ${esc(j.stage)}</a>`}
         ${j.passed ? `<button class="ghost" data-unpass="${j.id}">Undo not for me</button>` : `<button class="ghost" data-ask="1">Not for me <kbd>x</kbd></button>`}
       </div>
+      ${route && j.way === "found" ? `<p class="hint" style="margin:10px 0 0">Apply opens the employer's own posting; the ${listed(j.sources.map(s => SOURCE[s] || s))} listing is under Ways in.</p>` : ""}
       ${S.asking ? `<div class="reasons"><span>Why not?</span>${REASONS.map(([k, l], i) => `<button data-reason="${k}">${l} <kbd>${i + 1}</kbd></button>`).join("")}<button class="linkish" data-ask="0">cancel</button></div>` : ""}
     </div>
     <nav class="tabs2" role="tablist">${TABS.map(([k, l], i) => `<button role="tab" aria-selected="${S.tab === k}" class="${S.tab === k ? "on" : ""}" data-tab="${k}" title="Key ${i + 1}">${l}</button>`).join("")}</nav>
