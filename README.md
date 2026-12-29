@@ -2,7 +2,7 @@
 
 An open-source AI job search tool: search Google Jobs, Indeed, Glassdoor and LinkedIn at once, and grade every posting against your CV and the things you want from a job. It runs on your machine with your own [SerpApi](https://serpapi.com) key, and is built on SerpApi's [Google Jobs](https://serpapi.com/google-jobs-api), [Indeed Jobs](https://serpapi.com/indeed-jobs-api), [Glassdoor Jobs](https://serpapi.com/glassdoor-jobs-api) and [LinkedIn Jobs](https://serpapi.com/linkedin-jobs-api) APIs.
 
-The [introduction on the SerpApi blog](https://serpapi.com/blog/introducing-landsight-open-source-ai-job-search-tool/) shows a search end to end and how accurate the grading is.
+The [introduction on the SerpApi blog](https://serpapi.com/blog/introducing-landsight-open-source-ai-job-search-tool/) shows a search end to end and how accurate the grading is. [Landsight now searches LinkedIn](https://serpapi.com/blog/landsight-linkedin-jobs-api/) shows how it uses the LinkedIn Jobs API and the Jobs Listing API.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/screen-dark.webp">
